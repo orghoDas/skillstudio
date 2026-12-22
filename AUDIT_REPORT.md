@@ -294,6 +294,21 @@ The pass found **21 new issues** that the green suite doesn't cover:
 
 **Still open:** [SEC-03](#sec-03).
 
+<a id="d-07"></a>
+#### D-07 (2026-12-22): SkillStudio changes from courses to articles
+
+**Decision (owner).** People teach a topic by writing an article made of sections, with diagrams, code and math. Everything published is free to read without an account.
+- Anyone with a verified email can write. Staff review an author's first article, and approval lets them publish directly from then on. Staff can take that right away.
+- Courses, enrollment, quizzes, exams and certificates will be removed. The last version with them is commit `d2ba848`.
+- The main message becomes "Deep dives, one section at a time."
+- Launch topics: System design, Web development, Databases, Infrastructure, Security, AI and machine learning, Programming languages, Design, Research.
+
+**Effect on earlier decisions:** this replaces the course, enrollment, preview and certificate rules in [D-04](#d-04), and the main message in [D-06](#d-06). Free use, sign-in, email, hosting and the black and white look stay.
+
+**Checked before starting:** the Next.js app has no saved database settings on the owner's computer, and none of the local databases belongs to it. No real accounts or content were found that would need converting.
+
+**Progress:** the article tables and publishing rules are in place beside the course app, which still runs until the article pages replace it.
+
 ---
 
 ## 3. Findings index

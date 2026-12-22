@@ -7,6 +7,8 @@ export const permissionLabels: Record<Permission, string> = {
   people_manage: "Deactivate accounts and sign people out",
   audit_view: "Read the audit history",
   certificates_manage: "Revoke and restore certificates",
+  articles_moderate: "Remove and restore articles, and change who can publish",
+  topics_manage: "Add and retire topics",
 };
 
 /** Permissions that are no use without another one, which comes with them. */
