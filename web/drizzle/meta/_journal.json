@@ -50,6 +50,13 @@
       "when": 1797952386533,
       "tag": "0006_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797952805410,
+      "tag": "0007_people_support",
+      "breakpoints": true
     }
   ]
 }

@@ -26,7 +26,7 @@ export default async function People({ searchParams }: { searchParams: Promise<S
         <div className="table-scroll"><table>
           <thead><tr><th scope="col">Email</th><th scope="col">Name</th><th scope="col">Role</th></tr></thead>
           <tbody>{items.map((person) => (
-            <tr key={person.id}><td><Link href={`/ops/people/${person.id}`}>{person.email}</Link></td><td>{person.name}</td><td>{roleLabels[person.role]}{person.disabledAt && ", disabled"}</td></tr>
+            <tr key={person.id}><td><Link href={`/ops/people/${person.id}`}>{person.email}</Link></td><td>{person.name}</td><td>{roleLabels[person.role]}{person.disabledAt && ", deactivated"}</td></tr>
           ))}</tbody>
         </table></div>
       )}

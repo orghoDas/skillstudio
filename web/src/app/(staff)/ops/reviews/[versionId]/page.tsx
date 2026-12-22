@@ -23,7 +23,7 @@ export default async function Review({ params }: { params: Promise<{ versionId: 
   const { version, modules, sets } = review;
   const own = review.ownerId === staff.id && !staff.superuser;
   const values = { versionId, submittedAt: version.submittedAt!.toISOString() };
-  const history = await listAudit(1, review.courseId);
+  const history = await listAudit(1, { targetId: review.courseId });
   return (
     <div className="shell workspace-page">
       <Link href="/ops/reviews" className="text-link"><ArrowLeft size={17} aria-hidden /> Course reviews</Link>

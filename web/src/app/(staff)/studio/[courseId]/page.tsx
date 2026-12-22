@@ -37,6 +37,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
         </div>
         <div className="button-row">
           <Link className="secondary-button" href={`/studio/${courseId}/preview`}>Preview</Link>
+          {course.status !== "draft" && <Link className="secondary-button" href={`/studio/${courseId}/reports`}>Reports</Link>}
           {course.status === "published" && <Link className="secondary-button" href={`/courses/${course.slug}`}>View live course</Link>}
         </div>
       </div>

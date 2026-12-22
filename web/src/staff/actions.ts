@@ -7,12 +7,14 @@ import { permissions, userRole } from "@/db/schema";
 import { choice, FieldError, id, text, type ActionState } from "@/forms/fields";
 import { requireStaff, requireStaffAccount } from "./access";
 import { verifyStaffCode } from "./mfa";
-import { changeGrants, changeRole, resetAuthenticator } from "./people";
+import { changeGrants, changeRole, resetAuthenticator, setDeactivated, signOutEverywhere } from "./people";
 
 // Public endpoints. Each checks the staff session, second factor, and permission;
 // the services check the permission again inside their transactions.
 
 const refused: ActionState = { error: "That change isn’t allowed. You can’t change your own access, and the person needs a verified email." };
+
+const supportRefused: ActionState = { error: "That change isn’t allowed, or someone already made it. Only a superuser can act on staff accounts." };
 
 async function attempt(work: () => Promise<ActionState>): Promise<ActionState> {
   try {
@@ -73,5 +75,24 @@ export async function resetAuthenticatorAction(_: ActionState, form: FormData): 
     if (!await resetAuthenticator(staff.id, id(form, "personId"))) return refused;
     revalidatePath("/ops/people", "layout");
     return { ok: "Authenticator reset" };
+  });
+}
+
+export async function setDeactivatedAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const staff = await requireStaff("people_manage");
+  return attempt(async () => {
+    const deactivated = choice(form, "change", "Change", ["deactivate", "reactivate"]) === "deactivate";
+    if (!await setDeactivated(staff.id, id(form, "personId"), deactivated, text(form, "reason", "Reason", 500))) return supportRefused;
+    revalidatePath("/ops/people", "layout");
+    return {};
+  });
+}
+
+export async function signOutEverywhereAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const staff = await requireStaff("people_manage");
+  return attempt(async () => {
+    if (!await signOutEverywhere(staff.id, id(form, "personId"))) return supportRefused;
+    revalidatePath("/ops/people", "layout");
+    return { ok: "Signed out on every device" };
   });
 }

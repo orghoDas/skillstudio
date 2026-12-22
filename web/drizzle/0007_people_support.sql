@@ -1,0 +1,1 @@
+ALTER TYPE "public"."staff_permission" ADD VALUE 'people_manage' BEFORE 'audit_view';

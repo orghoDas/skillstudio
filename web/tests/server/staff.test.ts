@@ -6,7 +6,7 @@ import { database } from "@/db/client";
 import { auditEvents, sessions, staffAuthenticators, users } from "@/db/schema";
 import { hasFreshMfa, staffPermissions } from "@/staff/permissions";
 import { codeAt, hasAuthenticator, pendingAuthenticator, verifyStaffCode } from "@/staff/mfa";
-import { changeGrants, changeRole, getPerson, likePattern, listAudit, listPeople, resetAuthenticator } from "@/staff/people";
+import { changeGrants, changeRole, getPerson, likePattern, listAudit, listPeople, listPersonCourses, resetAuthenticator, setDeactivated, signOutEverywhere } from "@/staff/people";
 import { setupSuperuser } from "@/staff/setup";
 import { makeUser } from "./fixtures";
 
@@ -88,7 +88,7 @@ test("only superusers change access, never their own, and only for verified peop
   await db.update(users).set({ disabledAt: new Date() }).where(eq(users.id, person.id));
   assert.equal((await staffPermissions(db, person.id)).permissions.size, 0);
 
-  const history = await listAudit(1, person.id);
+  const history = await listAudit(1, { targetId: person.id });
   assert.deepEqual(history.items.map((item) => item.action), ["person.grants_changed", "person.role_changed"]);
   assert.equal(history.items[0].actor, admin.email);
 });
@@ -113,7 +113,7 @@ test("the audit history can't be changed", async () => {
   const appendOnly = (error: Error) => /append-only/.test(String(error.cause));
   await assert.rejects(db.update(auditEvents).set({ action: "x" }).where(mine), appendOnly);
   await assert.rejects(db.delete(auditEvents).where(mine), appendOnly);
-  assert.equal((await listAudit(1, person.id)).total, 1);
+  assert.equal((await listAudit(1, { targetId: person.id })).total, 1);
 });
 
 test("people search treats wildcards as text", async () => {
@@ -122,6 +122,57 @@ test("people search treats wildcards as text", async () => {
   assert.deepEqual((await listPeople(person.name, 99)).items.map((item) => item.id), [person.id]);
   assert.equal((await listPeople(person.name.replace("_", "%"), 1)).total, 0);
   assert.equal(await getPerson(randomUUID()), null);
+});
+
+test("support staff can deactivate and sign out ordinary accounts only", async () => {
+  const [admin, support, viewer, person] = [await makeAdmin(), await makeUser(), await makeUser(), await makeUser({ emailVerified: false })];
+  await changeGrants(admin.id, support.id, ["people_manage"]);
+  await changeGrants(admin.id, viewer.id, ["people_view"]);
+  assert.deepEqual([...(await staffPermissions(db, support.id)).permissions].sort(), ["people_manage", "people_view"]);
+  const sessionsOf = async (userId: string) => (await db.select().from(sessions).where(eq(sessions.userId, userId))).length;
+  await makeSession(person.id);
+  assert.equal(await setDeactivated(viewer.id, person.id, true, "No"), false);
+  assert.equal(await signOutEverywhere(viewer.id, person.id), false);
+  for (const target of [support, viewer, admin]) {
+    assert.equal(await setDeactivated(support.id, target.id, true, "No"), false, "staff are protected, and nobody acts on themselves");
+    assert.equal(await signOutEverywhere(support.id, target.id), false);
+  }
+  assert.equal(await setDeactivated(admin.id, admin.id, true, "No"), false);
+
+  assert.equal(await signOutEverywhere(support.id, person.id), true);
+  assert.equal(await sessionsOf(person.id), 0);
+  await makeSession(person.id);
+  const results = await Promise.all([1, 2].map(() => setDeactivated(support.id, person.id, true, "Spam")));
+  assert.deepEqual(results.sort(), [false, true], "two operators at once record one decision");
+  assert.equal(await sessionsOf(person.id), 0);
+  assert.equal(await setDeactivated(support.id, person.id, false, "Appealed"), true);
+  assert.deepEqual((await listAudit(1, { targetId: person.id })).items.map((item) => [item.action, item.detail.reason]),
+    [["person.reactivated", "Appealed"], ["person.deactivated", "Spam"], ["person.signed_out", undefined]]);
+  assert.deepEqual(await listPersonCourses(person.id), []);
+
+  // A deactivated operator loses access at once, and a superuser can act on staff.
+  assert.equal(await setDeactivated(admin.id, support.id, true, "Left the team"), true);
+  assert.equal(await signOutEverywhere(support.id, person.id), false);
+});
+
+test("two superusers can't deactivate each other", async () => {
+  const [a, b] = [await makeAdmin(), await makeAdmin()];
+  const results = await Promise.all([setDeactivated(a.id, b.id, true, "x"), setDeactivated(b.id, a.id, true, "x")]);
+  assert.deepEqual(results.sort(), [false, true]);
+});
+
+test("audit search combines person, action and dates", async () => {
+  const [admin, person] = [await makeAdmin(), await makeUser()];
+  await changeRole(admin.id, person.id, "instructor");
+  await changeGrants(admin.id, person.id, ["audit_view"]);
+  const totals = async (filter: Parameters<typeof listAudit>[1]) => (await listAudit(1, filter)).total;
+  assert.equal(await totals({ query: person.email.slice(0, 20).toUpperCase() }), 2);
+  assert.equal(await totals({ query: admin.email }), 2, "finds the person who acted too");
+  assert.equal(await totals({ query: person.email, action: "person.role_changed" }), 1);
+  const [now, hour] = [Date.now(), 3_600_000];
+  assert.equal(await totals({ query: person.email, from: new Date(now - hour), before: new Date(now + hour) }), 2);
+  assert.equal(await totals({ query: person.email, before: new Date(now - hour) }), 0);
+  assert.equal(await totals({ query: "%" + person.email }), 0);
 });
 
 test("the setup command makes only the first superuser, from a verified account", async () => {

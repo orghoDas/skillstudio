@@ -13,7 +13,7 @@ export const userRole = pgEnum("user_role", ["student", "instructor", "admin"]);
 export const enrollmentStatus = pgEnum("enrollment_status", ["active", "completed", "canceled"]);
 
 export const versionState = pgEnum("version_state", ["draft", "in_review", "published"]);
-export const permissions = ["reviews_view", "reviews_decide", "people_view", "audit_view", "certificates_manage"] as const;
+export const permissions = ["reviews_view", "reviews_decide", "people_view", "people_manage", "audit_view", "certificates_manage"] as const;
 export const staffPermission = pgEnum("staff_permission", permissions);
 
 export const answerRelease = pgEnum("answer_release", ["after_finished", "after_submit", "never"]);

@@ -89,7 +89,7 @@ test("revoking needs the permission, blocks the certificate, and is recorded", a
   assert.deepEqual(await verifyCertificate(certificate.code), { state: "revoked" }, "asking again doesn't undo it");
   assert.equal(await setRevoked(staff.id, certificate.id, false, "Appeal accepted"), true);
   assert.equal((await verifyCertificate(certificate.code)).state, "valid");
-  assert.deepEqual((await listAudit(1, user.id)).items.map((item) => [item.action, item.detail.reason]),
+  assert.deepEqual((await listAudit(1, { targetId: user.id })).items.map((item) => [item.action, item.detail.reason]),
     [["certificate.restored", "Appeal accepted"], ["certificate.revoked", "Copied answers"]]);
 });
 

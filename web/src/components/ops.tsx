@@ -37,6 +37,7 @@ function describeDetail({ from, to, version, remaining, feedback, code, reason }
   if (from !== undefined && to !== undefined) return `${describe(from)} → ${describe(to)}`;
   if (remaining !== undefined) return `${remaining} codes left`;
   if (code !== undefined) return [formatCode(String(code)), reason].filter(Boolean).join(": ");
+  if (reason !== undefined) return String(reason);
   return [version !== undefined && `Version ${version}`, feedback].filter(Boolean).join(": ");
 }
 

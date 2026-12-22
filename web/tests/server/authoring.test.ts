@@ -122,7 +122,7 @@ test("a reviewer returns a course with feedback, then publishes it", async () =>
   const again = await submission(course);
   await authoring.decideReview(staff.id, again.versionId, again.submittedAt, { publish: true });
   assert.equal(await enroll(learner.id, slug), true);
-  assert.deepEqual((await listAudit(1, course.id)).items.map((item) => item.action),
+  assert.deepEqual((await listAudit(1, { targetId: course.id })).items.map((item) => item.action),
     ["course.published", "course.submitted", "course.returned", "course.submitted"]);
 });
 

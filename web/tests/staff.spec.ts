@@ -5,11 +5,10 @@ import postgres from "postgres";
 import { newLearner, signIn, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
-const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
 const superusers: string[] = [];
 test.afterAll(async () => {
   for (const email of superusers) await sql`update users set role = 'student' where email = ${email}`;
-  await sql.end();
 });
 
 /** What an authenticator app does, written separately from the app's own code. */
@@ -232,4 +231,69 @@ test("a superuser revokes a certificate and it stops verifying", async ({ page, 
   await expect(learner.page.getByText("This certificate was revoked.")).toBeVisible();
   await page.goto("/ops/audit");
   await expect(page.getByText(/Issued by mistake/).first()).toBeVisible();
+});
+
+test("a deactivated account is signed out at once and can't sign in until reactivated", async ({ page, browser, extraHTTPHeaders }) => {
+  const learner = await person(browser, extraHTTPHeaders);
+  await superuser(page);
+  await openOperations(page);
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.goto(`/ops/people?q=${encodeURIComponent(learner.email)}`);
+  await page.getByRole("link", { name: learner.email }).click();
+  await page.getByLabel("Reason").fill("Reported spam");
+  await page.getByRole("button", { name: "Deactivate account" }).click();
+  await expect(page.getByRole("button", { name: "Reactivate account" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Reported spam" })).toBeVisible();
+
+  await learner.page.goto("/learn");
+  await expect(learner.page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await signIn(learner.page, learner.email);
+  await expect(learner.page.locator(".form-message--error")).toContainText("may be deactivated");
+  await page.getByLabel("Reason").fill("Mistake");
+  await page.getByRole("button", { name: "Reactivate account" }).click();
+  await expect(page.getByRole("button", { name: "Deactivate account" })).toBeVisible();
+  await learner.page.goto("/sign-in?next=%2Flearn");
+  await signIn(learner.page, learner.email);
+  await learner.page.waitForURL("**/learn");
+
+  await page.goto("/ops/audit");
+  await page.getByLabel("Email or course address").fill(learner.email);
+  await page.getByLabel("Action").selectOption("person.deactivated");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("1 event", { exact: true })).toBeVisible();
+  await page.goto("/ops/audit?from=2026-02-31&action=constructor&page=9e9");
+  await expect(page.getByRole("heading", { name: "Audit history" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const path of [page.url(), `/ops/people?q=${encodeURIComponent(learner.email)}`]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
+  }
+});
+
+test("only a course's owner sees its reports and learner export", async ({ page, browser, extraHTTPHeaders }) => {
+  const [owner, other] = await Promise.all([person(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), newLearner(page, "/courses/container-workflows")]);
+  await sql`update users set role = 'instructor' where email in (${owner.email}, ${other.email})`;
+  const [course] = await sql`update courses set owner_id = (select id from users where email = ${owner.email}) where slug = 'container-workflows' returning id`;
+  await page.getByRole("button", { name: "Enroll for free" }).click();
+  await page.getByRole("button", { name: "Complete and continue" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up a development container");
+
+  const reports = `/studio/${course.id}/reports`;
+  await owner.page.goto(`/studio/${course.id}`);
+  await owner.page.getByRole("link", { name: "Reports" }).click();
+  await expect(owner.page.getByRole("heading", { name: "Lessons finished" })).toBeVisible();
+  await expect(owner.page.getByRole("cell", { name: "1 of 4" }).first()).toBeVisible();
+  const [download] = await Promise.all([owner.page.waitForEvent("download"), owner.page.getByRole("link", { name: "Download CSV" }).click()]);
+  expect(download.suggestedFilename()).toBe("container-workflows-learners.csv");
+  const csv = await owner.page.request.get(`${reports}/learners.csv`);
+  expect(csv.headers()["cache-control"]).toBe("private, no-store");
+  expect(await csv.text()).toMatch(/"Test Learner",1,"In progress",1,4,/);
+  expect(await csv.text()).not.toContain("@");
+  await owner.page.setViewportSize({ width: 320, height: 720 });
+  await owner.page.reload();
+  expect(await owner.page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  for (const path of [reports, `${reports}/learners.csv`]) {
+    expect((await other.page.request.get(path)).status(), path).toBe(404);
+    expect((await page.request.get(path)).status(), path).toBe(404);
+  }
 });

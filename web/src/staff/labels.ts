@@ -4,9 +4,16 @@ export const permissionLabels: Record<Permission, string> = {
   reviews_view: "See course reviews",
   reviews_decide: "Publish or return courses",
   people_view: "Look up people",
+  people_manage: "Deactivate accounts and sign people out",
   audit_view: "Read the audit history",
   certificates_manage: "Revoke and restore certificates",
 };
+
+/** Permissions that are no use without another one, which comes with them. */
+export const includedPermission: Partial<Record<Permission, Permission>> = { reviews_decide: "reviews_view", people_manage: "people_view" };
+
+/** A set of permissions with the ones they include. */
+export const withIncluded = (chosen: Iterable<Permission>) => new Set([...chosen].flatMap((permission) => [permission, includedPermission[permission] ?? permission]));
 
 export const roleLabels = { student: "Student", instructor: "Instructor", admin: "Superuser" } as const;
 

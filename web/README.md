@@ -1,6 +1,6 @@
 # SkillStudio web
 
-The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify.
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify. Instructors see reports on their own courses.
 
 ## Run locally
 
@@ -63,11 +63,17 @@ The command works only while no superuser exists. After that, superusers manage 
 
 Operations asks for an authenticator code once per sign-in session, valid for 12 hours, including after Google sign-in. Setup shows eight single-use recovery codes. If a colleague loses both, a superuser can reset their authenticator. If the only superuser does, run the setup command with `--reset-authenticator`. Changing `BETTER_AUTH_SECRET` makes saved authenticators unreadable, so staff would need a reset too.
 
+Support staff with the permission to deactivate accounts can also sign someone out everywhere. Deactivating needs a reason, which the audit history keeps, and signs the person out at once. It keeps their courses and certificates, and reactivating restores access. Only superusers can do this to other staff.
+
 ## Course versions
 
 An instructor edits a draft and submits it. A reviewer publishes it or returns it with feedback. A submitted version can't be edited unless it is withdrawn. Changing a published course starts a revision: new learners get it once it is published, and current learners keep the version they started. Reviewers can't decide on their own courses, but superusers can.
 
 Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
+
+## Course reports
+
+Each course in the studio has a Reports page with learners, completion, lesson progress, and quiz and exam results for one version at a time. The learner list covers every version and downloads as CSV. Instructors see learners' names, not their email addresses.
 
 ## Access inventory
 
@@ -84,11 +90,12 @@ Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
 | `/studio/*`, `src/authoring/actions.ts` and `src/authoring/assessment-actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |
+| `/studio/[courseId]/reports`, `/studio/[courseId]/reports/learners.csv` | The course owner | Learner names, progress and exam scores for that course. No email addresses. |
 | `/ops/verify` | Staff | Authenticator setup and codes. Five tries in five minutes. |
 | `/ops/reviews/*` | `reviews_view`; deciding needs `reviews_decide` | Submitted versions only, including the course's own history. A decision applies only to the submission the reviewer opened. |
-| `/ops/people/*` | `people_view`; changes need a superuser | Names, emails, roles and permissions. |
+| `/ops/people/*` | `people_view`; deactivating and signing out need `people_manage`; roles and permissions need a superuser | Names, emails, roles, permissions, and enrolled courses with progress. Only superusers can act on staff, and nobody on themselves. |
 | `/ops/certificates/*` | `certificates_manage` | Search, revoke and restore. Staff can't change their own, but superusers can. |
-| `/ops/audit` | `audit_view` | Staff and publishing actions. The database rejects edits and deletions. |
+| `/ops/audit` | `audit_view` | Staff, support and publishing actions, searchable by person, course, action and date. The database rejects edits and deletions. |
 | `npm run staff:setup` | Deployment CLI | First superuser and authenticator recovery. No HTTP endpoint. |
 | Migrations and seed | Local or deployment CLI | No HTTP endpoint. Synthetic fixtures are for local development and CI. |
 
