@@ -416,3 +416,25 @@ export const articleSections = pgTable("article_sections", {
   unique("article_section_key").on(table.versionId, table.key),
   check("article_section_positive_position", sql`${table.position} > 0`),
 ]);
+
+/** Drawn once from an author's source and then served as an image, so readers download no diagram code. */
+export const diagrams = pgTable("diagrams", {
+  // SHA-256 of the source.
+  hash: varchar({ length: 64 }).primaryKey(),
+  svg: text().notNull(),
+  // The same diagram in box characters. Not every kind of diagram has one.
+  drawing: text(),
+  width: integer().notNull(),
+  height: integer().notNull(),
+  createdAt: createdAt(),
+});
+
+/** The file itself is in the image store; see src/content/image-store.ts. */
+export const articleImages = pgTable("article_images", {
+  id: uuid().defaultRandom().primaryKey(),
+  articleId: uuid("article_id").notNull().references(() => articles.id, { onDelete: "cascade" }),
+  width: integer().notNull(),
+  height: integer().notNull(),
+  bytes: integer().notNull(),
+  createdAt: createdAt(),
+}, (table) => [index("article_images_article_idx").on(table.articleId)]);

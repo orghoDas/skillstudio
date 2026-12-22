@@ -1,6 +1,6 @@
 # Deploying SkillStudio
 
-The app runs on Vercel with a hosted PostgreSQL database. Email goes through Mailjet, and Google sign-in is optional. Certificates are drawn on request, so no file storage is needed.
+The app runs on Vercel with a hosted PostgreSQL database. Email goes through Mailjet, and Google sign-in is optional. Images in articles are kept in Vercel Blob. Certificates are drawn on request and aren't stored.
 
 Keep passwords and keys in the host's settings or a password manager, never in the repository.
 
@@ -64,6 +64,8 @@ Import the repository, set the root directory to `web`, and choose Node.js 22 or
 
 Don't add `DATABASE_MIGRATION_URL`, since the app doesn't need it. If you use preview deployments, give them their own database and secret.
 
+Under Storage, create a **Blob** store with **private** access and connect it to the project for Production. Vercel adds the settings the app needs. Images reach readers only through the app, which stops serving them when their article is removed.
+
 Under Settings > Environments > Production, turn off **Auto-assign Custom Production Domains**. A new build then waits until you promote it, which leaves time to run migrations first. Its own URL already uses the live database, so be careful what you try there.
 
 ### 4. First superuser
@@ -96,6 +98,8 @@ Open `/ops`, set up the authenticator, and store the recovery codes somewhere sa
 Between steps 2 and 3 the old version runs on the new tables, and it does again after a rollback. Migrations must therefore keep working with the previous version. Add columns and tables first, and remove old ones in a later release, once nothing uses them.
 
 ## Backups
+
+A database backup doesn't include the images in the Blob store.
 
 Turn on the database host's automatic backups, and check how far back your plan can restore. Also keep a copy somewhere else, such as before each migration. Use a `pg_dump` at least as new as the server. `PGSSLROOTCERT=system` lets it check the server's certificate. Set it this way rather than in the link, because the app can't use links that contain it.
 

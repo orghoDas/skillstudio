@@ -405,6 +405,43 @@ progress::-moz-progress-bar { background: var(--white); }
 .hljs-emphasis { font-style: italic; }
 .hljs-deletion { text-decoration: line-through; }
 
+/* Articles add to lesson text: heading links, numbered code, figures and math. */
+.article-page { padding-block: 2.5rem 4rem; }
+.article-title { color: var(--muted); }
+.heading-link { margin-left: 1ch; color: var(--muted); font-weight: 400; text-decoration: none; opacity: 0; }
+:is(h2, h3, h4, h5, h6):hover > .heading-link, .heading-link:focus-visible { opacity: 1; }
+@media (hover: none) { .heading-link { opacity: 1; } }
+.code-bar strong { margin-right: 1.5ch; overflow-wrap: anywhere; }
+.code-block .code-line { display: block; width: max-content; min-width: 100%; }
+.code-block mark { background: #2e2e2e; box-shadow: inset 3px 0 var(--white); color: inherit; }
+.numbered code { display: block; counter-reset: code-line; }
+.numbered .code-line { padding-left: 5ch; }
+.numbered .code-line::before {
+  counter-increment: code-line; content: counter(code-line); content: counter(code-line) / "";
+  display: inline-block; width: 3ch; margin: 0 1.5ch 0 -4.5ch; color: #8f8f8f; text-align: right; user-select: none;
+}
+.article-body figure { margin: 0; min-width: 0; }
+.article-body figure > img, .article-body p img { display: block; max-width: 100%; height: auto; }
+.article-body figure > img { border: 1px solid var(--line); }
+.article-body figcaption { margin-top: .6rem; color: var(--muted); font-size: .9375rem; }
+/* Drawn at its own size, so its text stays readable; a wide one scrolls. */
+.diagram-frame { overflow-x: auto; padding: 1rem; border: 1px solid var(--line); scrollbar-width: thin; }
+.diagram-frame img { display: block; max-width: none; margin-inline: auto; filter: grayscale(1); }
+.diagram summary { width: fit-content; min-height: 2.75rem; padding-top: .6rem; color: var(--muted); }
+.diagram summary:hover { color: var(--white); }
+/* The web font has no box characters, and mixing two fonts would break the lines. */
+.diagram-text { margin: 0; padding: 1rem; overflow-x: auto; overflow-wrap: normal; border: 1px solid var(--line); font: .875rem/1.25 ui-monospace, Menlo, Consolas, monospace; scrollbar-width: thin; }
+.content-problem { padding: .9rem 1.1rem; border: 1px dashed var(--edge); color: var(--muted); }
+.content-problem pre { margin: .6rem 0 0; overflow-x: auto; font: inherit; }
+span.content-problem { display: inline-block; }
+.article-body .katex-display { display: block; overflow-x: auto; overflow-wrap: normal; padding-block: .4rem; }
+/* Named first because brackets and roots only stretch in a font made for math. */
+.article-body math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; font-size: 1.15em; }
+.article-body .align-right { text-align: right; }
+.article-body .align-center { text-align: center; }
+.article-body .katex-error { color: var(--muted); }
+.article-body .footnotes { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .9375rem; }
+
 /* Studio and Operations */
 .page-title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .page-title > div:first-child { min-width: 0; }

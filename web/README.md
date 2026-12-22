@@ -20,7 +20,7 @@ Open http://localhost:3000. The seed command loads synthetic courses and can be 
 ```sh
 npm run typecheck
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm test
 ```
 
@@ -71,6 +71,21 @@ An instructor edits a draft and submits it. A reviewer publishes it or returns i
 
 Lesson text is Markdown, including tables and highlighted code blocks. Raw HTML is shown as text, and images are not loaded.
 
+## Article content
+
+Articles are being built and will replace courses. A published section is at `/articles/<article>/<section>`, but there is no writing page yet.
+
+Sections are Markdown with these additions:
+
+- **Code:** ` ```ts title="cache.ts" {3-5} ` adds a title and marks lines.
+- **Diagrams:** a ` ```mermaid title="…" alt="…" ` block becomes a picture: flowchart, sequence, class, state, entity relationship, architecture, Gantt, timeline, mind map or git graph. It is drawn on the server the first time it's needed and kept in the `diagrams` table. Upgrading Mermaid doesn't change drawings that are already saved.
+- **Math:** `$$…$$`, in a sentence or on its own lines. A single `$` is an ordinary dollar sign.
+- **Images:** `![description](/images/<id> "caption")`, for images uploaded to that article. Images from other sites aren't loaded.
+
+Publishing needs every diagram to draw, and every diagram and image to have a description.
+
+Uploads can be PNG, JPEG or WebP up to 4 MB. The server redraws each one as WebP, which removes its location and other details. With `IMAGE_FOLDER` set, images are kept in that folder. A deployment on Vercel ignores the setting and uses Vercel Blob.
+
 ## Course reports
 
 Each course in the studio has a Reports page with learners, completion, lesson progress, and quiz and exam results for one version at a time. The learner list covers every version and downloads as CSV. Instructors see learners' names, not their email addresses.
@@ -85,6 +100,9 @@ Each course in the studio has a Reports page with learners, completion, lesson p
 | `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
 | `/certificates`, `/certificates/[certificateId]/pdf` | Signed in | Only the user's own certificates, for finished courses. |
 | `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
+| `/articles/[slug]/[section]` | Public | Published articles only. Drafts and removed articles return 404. |
+| `/diagrams/[hash].svg`, `/images/[id]` | Public | The address can't be guessed. Each sends its own policy that blocks scripts. Images of a removed article return 404. |
+| `/api/articles/[articleId]/images` | The article's author | Same-origin uploads, 40 every ten minutes and 100 an article. The content is checked and redrawn. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
 | `/robots.txt`, `/sitemap.xml`, share images and icons | Public | Published courses only. |

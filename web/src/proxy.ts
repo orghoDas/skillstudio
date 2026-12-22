@@ -27,5 +27,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-// Cover new routes by default; skip only static assets.
-export const config = { matcher: ["/((?!_next/static/|_next/image/|select-arrow\\.svg$|icon\\.svg$).*)"] };
+// Cover new routes by default; skip only static assets, and the picture routes, which send a stricter policy of their own.
+export const config = { matcher: ["/((?!_next/static/|_next/image/|diagrams/|images/|select-arrow\\.svg$|icon\\.svg$).*)"] };

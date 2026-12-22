@@ -9,6 +9,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL, trace: "retain-on-failure", ...devices["Desktop Chrome"] },
+  projects: [
+    { name: "chromium" },
+    // What browsers block and how they draw math differs, so articles are checked in all three.
+    { name: "firefox", testMatch: "content.spec.ts", use: devices["Desktop Firefox"] },
+    { name: "webkit", testMatch: "content.spec.ts", use: devices["Desktop Safari"] },
+  ],
   webServer: {
     command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
@@ -17,6 +23,7 @@ export default defineConfig({
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: "local-browser-tests-only-not-a-real-secret",
       EMAIL_OUTBOX: ".outbox",
+      IMAGE_FOLDER: ".images",
       GOOGLE_CLIENT_ID: "",
       GOOGLE_CLIENT_SECRET: "",
     },

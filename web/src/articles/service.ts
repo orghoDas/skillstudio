@@ -4,7 +4,11 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database, type Database } from "@/db/client";
-import { articles, articleSections, articleVersions, authorProfiles, topics, users, type trustLevels } from "@/db/schema";
+import { articleImages, articles, articleSections, articleVersions, authorProfiles, topics, users, type trustLevels } from "@/db/schema";
+import { loadDiagrams } from "@/content/diagrams";
+import { deleteImages } from "@/content/image-store";
+import { imageKey, imageSizes } from "@/content/images";
+import { findMedia } from "@/content/markdown";
 import { staffPermissions } from "@/staff/permissions";
 import { countWords, handleProblem, sectionSlug, slugify } from "./text";
 
@@ -171,11 +175,24 @@ export async function moveSection(userId: string, articleId: string, sectionId: 
 }
 
 /** What still blocks publishing, in the author's words. */
-export function publishingProblems(version: { summary: string }, sections: Pick<Section, "id" | "title" | "body">[]) {
-  const problems: { message: string; sectionId?: string }[] = [];
+export async function publishingProblems(db: Pick<Database, "select" | "insert">, articleId: string, version: { summary: string }, sections: Pick<Section, "id" | "title" | "body">[]) {
+  const problems: { message: string; sectionId?: string; line?: number }[] = [];
   if (!version.summary.trim()) problems.push({ message: "Add a summary." });
   if (!sections.length) problems.push({ message: "Add at least one section." });
-  for (const section of sections) if (!section.body.trim()) problems.push({ message: `Write the section “${section.title}”.`, sectionId: section.id });
+  for (const { id: sectionId, title, body } of sections) {
+    if (!body.trim()) problems.push({ message: `Write the section “${title}”.`, sectionId });
+    const media = findMedia(body);
+    const [diagrams, images] = [await loadDiagrams(db, media.diagrams.map((item) => item.source)), await imageSizes(db, articleId, media.images.map((item) => item.id))];
+    for (const { source, alt, line } of media.diagrams) {
+      const drawn = diagrams.get(source)!;
+      if ("error" in drawn) problems.push({ message: `Fix the diagram on line ${line} of “${title}”.`, sectionId, line });
+      else if (!alt) problems.push({ message: `Describe the diagram on line ${line} of “${title}” with alt="…".`, sectionId, line });
+    }
+    for (const { id, alt, line } of media.images) {
+      if (!id || !images.has(id)) problems.push({ message: `Upload the image on line ${line} of “${title}”. Images from other sites aren’t shown.`, sectionId, line });
+      else if (!alt) problems.push({ message: `Describe the image on line ${line} of “${title}”.`, sectionId, line });
+    }
+  }
   return problems;
 }
 
@@ -188,7 +205,7 @@ export async function publishDraft(userId: string, articleId: string): Promise<"
   return database().transaction(async (tx) => {
     const { author, article, version } = await lockDraft(tx, userId, articleId);
     if (author.trust === "blocked") return refuse("Your account can’t publish articles.");
-    const problems = publishingProblems(version, await sectionsOf(tx, version.id));
+    const problems = await publishingProblems(tx, articleId, version, await sectionsOf(tx, version.id));
     if (problems.length) refuse(problems.map((problem) => problem.message).join(" "));
     const now = new Date();
     const target = { targetType: "article", targetId: articleId, detail: { version: version.number } } as const;
@@ -232,13 +249,17 @@ export async function startUpdate(userId: string, articleId: string) {
 
 /** Discards a draft. An article that was never published goes with it, which returns true. */
 export async function deleteDraft(userId: string, articleId: string) {
-  return database().transaction(async (tx) => {
+  const images = await database().transaction(async (tx) => {
     const { article, version } = await lockDraft(tx, userId, articleId);
     await tx.delete(articleVersions).where(eq(articleVersions.id, version.id));
-    if (article.status !== "draft") return false;
+    if (article.status !== "draft") return null;
+    const rows = await tx.delete(articleImages).where(eq(articleImages.articleId, articleId)).returning({ id: articleImages.id });
     await tx.delete(articles).where(eq(articles.id, articleId));
-    return true;
+    return rows;
   });
+  // The article is gone either way, so a file left behind isn't worth an error to its author.
+  if (images) await deleteImages(images.map(({ id }) => imageKey(articleId, id))).catch((error: unknown) => console.error("Image cleanup failed:", error instanceof Error ? error.message : "unknown error"));
+  return images !== null;
 }
 
 /** Lets an author take their article down, or put it back. */
