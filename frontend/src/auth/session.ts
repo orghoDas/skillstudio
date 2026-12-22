@@ -19,7 +19,7 @@ export const currentUser = cache(async () => {
     .select({ id: users.id, name: users.name, email: users.email, role: users.role, disabledAt: users.disabledAt })
     .from(users).where(eq(users.id, session.user.id));
   if (!user || user.disabledAt) return null;
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return { id: user.id, name: user.name, email: user.email, role: user.role, sessionId: session.session.id };
 });
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>;

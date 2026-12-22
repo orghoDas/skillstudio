@@ -3,13 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/auth/session";
+import { isId, type ActionState } from "@/forms/fields";
 import { consumeRateLimit } from "@/security/rate-limit";
-import { completeLesson, enroll, isId, resumeLessonId, saveNote, setBookmark, setWishlist } from "./service";
+import { completeLesson, enroll, resumeLessonId, saveNote, setBookmark, setWishlist } from "./service";
 
 // Server Actions are public endpoints. Each one checks the session, its input,
 // and a per-user limit here, and the service checks access to the record.
-
-export type ActionState = { ok?: string; error?: string };
 
 const minute = 60_000;
 const slugPattern = /^[a-z0-9-]{1,120}$/;

@@ -254,10 +254,11 @@ The pass found **21 new issues** that the green suite doesn't cover:
 - Users sign in with email and password or Google. Mailjet sends account verification and password reset emails.
 - The app will be deployed to Vercel.
 - Guests can browse the catalog and open preview lessons. There are no user API keys.
+- Learners mark lessons complete themselves. Certificates will rely on quizzes and exams, not on video watch time.
 
 **Documentation:** `docs/` is git-ignored from 2026-12-22, so its plan, route list and OpenAPI snapshot are local files. CI still validates the generated schema but no longer compares it with a snapshot.
 
-**Effect on earlier decisions:** [D-01](#d-01), [D-02](#d-02) and [D-03](#d-03) now describe the Django app only. In the new app every signup is a student, and staff grant the instructor role.
+**Effect on earlier decisions:** [D-01](#d-01), [D-02](#d-02) and [D-03](#d-03) now describe the Django app only. In the new app every signup is a student, and a superuser grants the instructor role.
 
 **Effect on findings:**
 - [SEC-01](#sec-01), [PAY-04](#pay-04) and [PAY-05](#pay-05) are closed. Their exploitable parts were fixed or contained on 2026-11-21, and the remaining Stripe top-up will not be built. Django's webhook endpoint keeps returning `503`.

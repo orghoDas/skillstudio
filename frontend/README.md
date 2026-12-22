@@ -1,10 +1,10 @@
 # SkillStudio web
 
-The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Every course is free. Course authoring, assessments, certificates and staff tools are not built yet.
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Quizzes, exams and certificates are not built yet.
 
 ## Run locally
 
-Use Node.js 22 or later and a fresh PostgreSQL database. From this directory, create `.env` from `.env.example` point `DATABASE_URL` at that database, and set `BETTER_AUTH_SECRET`.
+Use Node.js 22 or later and a fresh PostgreSQL database. From this directory, create `.env` from `.env.example`, point `DATABASE_URL` at that database, and set `BETTER_AUTH_SECRET`.
 
 ```sh
 npm ci
@@ -13,7 +13,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. For a deployed catalog, give the app identity read access to the catalog tables and read and write access to the account and learning tables.
+Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. For a deployed catalog, give the app identity read and write access to the tables. `audit_events` needs only read and insert.
 
 ## Verify
 
@@ -32,7 +32,25 @@ Accounts use [Better Auth](https://www.better-auth.com) with sessions stored in 
 
 - **Email.** With `EMAIL_OUTBOX` set, verification and reset messages are saved as JSON files in that folder, and you can open the link from there. A deployment on Vercel ignores the setting and sends through Mailjet.
 - **Google.** The button appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Register `<BETTER_AUTH_URL>/api/auth/callback/google` as the redirect URL.
-- **Roles.** Every signup is a student. Only the server can change a role.
+- **Roles.** Every signup is a student. A superuser can make someone an instructor or another superuser.
+
+## Staff access
+
+Sign up in the app and verify the email, then make that account the first superuser:
+
+```sh
+npm run staff:setup -- you@example.com
+```
+
+The command works only while no superuser exists. After that, superusers manage roles and staff permissions under Operations > People. Nobody can change their own access.
+
+Operations asks for an authenticator code once per sign-in session, valid for 12 hours, including after Google sign-in. Setup shows eight single-use recovery codes. If a colleague loses both, a superuser can reset their authenticator. If the only superuser does, run the setup command with `--reset-authenticator`. Changing `BETTER_AUTH_SECRET` makes saved authenticators unreadable, so staff would need a reset too.
+
+## Course versions
+
+An instructor edits a draft and submits it. A reviewer publishes it or returns it with feedback. A submitted version can't be edited unless it is withdrawn. Changing a published course starts a revision: new learners get it once it is published, and current learners keep the version they started. Reviewers can't decide on their own courses, but superusers can.
+
+Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
 
 ## Access inventory
 
@@ -45,6 +63,12 @@ Accounts use [Better Auth](https://www.better-auth.com) with sessions stored in 
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
+| `/studio/*` and `src/authoring/actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |
+| `/ops/verify` | Staff | Authenticator setup and codes. Five tries in five minutes. |
+| `/ops/reviews/*` | `reviews_view`; deciding needs `reviews_decide` | Submitted versions only, including the course's own history. A decision applies only to the submission the reviewer opened. |
+| `/ops/people/*` | `people_view`; changes need a superuser | Names, emails, roles and permissions. |
+| `/ops/audit` | `audit_view` | Staff and publishing actions. The database rejects edits and deletions. |
+| `npm run staff:setup` | Deployment CLI | First superuser and authenticator recovery. No HTTP endpoint. |
 | Migrations and seed | Local or deployment CLI | No HTTP endpoint. Synthetic fixtures are for local development and CI. |
 
 The production catalog sets a per-request Content Security Policy that permits its own assets and nonce-authorized Next.js scripts. New routes are covered by default. The browser suite checks the policy alongside direct access and mobile layout.

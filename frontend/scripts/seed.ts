@@ -111,7 +111,7 @@ async function seed() {
           slug, categoryId,
         }).onConflictDoNothing().returning({ id: courses.id });
         if (!course) continue;
-        const [version] = await tx.insert(courseVersions).values({ ...content, courseId: course.id, number: 1 })
+        const [version] = await tx.insert(courseVersions).values({ ...content, courseId: course.id, number: 1, state: status === "draft" ? "draft" : "published" })
           .returning({ id: courseVersions.id });
 
         for (const [position, [title, first, second]] of modules.entries()) {

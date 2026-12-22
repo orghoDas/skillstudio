@@ -5,6 +5,7 @@ import { database } from "@/db/client";
 import { categories, courseModules, courses, courseVersions, lessons, users } from "@/db/schema";
 
 loadEnvConfig(process.cwd());
+process.env.BETTER_AUTH_SECRET ||= "local-server-tests-only-not-a-real-secret";
 
 export async function makeUser(values: Partial<typeof users.$inferInsert> = {}) {
   const [user] = await database().insert(users)
@@ -15,7 +16,7 @@ export async function makeUser(values: Partial<typeof users.$inferInsert> = {}) 
 export async function addVersion(courseId: string, number: number, lessonCount: number) {
   const db = database();
   const [version] = await db.insert(courseVersions).values({
-    courseId, number, title: `Version ${number}`, summary: "Test", description: "Test", level: "beginner", artwork: "data", durationMinutes: 10,
+    courseId, number, title: `Version ${number}`, summary: "Test", description: "Test", level: "beginner", artwork: "data", durationMinutes: 10, state: "published",
   }).returning();
   const [module] = await db.insert(courseModules).values({ versionId: version.id, title: "Module", position: 1 }).returning();
   const rows = await db.insert(lessons).values(Array.from({ length: lessonCount }, (_, index) => ({

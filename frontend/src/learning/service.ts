@@ -5,12 +5,10 @@ import { database, type Database } from "@/db/client";
 import {
   courseModules, courses, courseVersions, enrollments, lessonBookmarks, lessonCompletions, lessonNotes, lessons, wishlistItems,
 } from "@/db/schema";
+import { isId } from "@/forms/fields";
 import { resumeLesson, unlockedLessons } from "./progression";
 
 type Reader = Pick<Database, "select">;
-
-const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export const isId = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
 
 const openEnrollment = ne(enrollments.status, "canceled");
 // Archived courses stay open to the people already enrolled in them.

@@ -6,8 +6,8 @@ import { ArrowLeft, ArrowRight, Check, Circle, ListTree, Lock, Play } from "luci
 import { currentUser } from "@/auth/session";
 import { formatDuration } from "@/catalog/filters";
 import { BookmarkForm, CompleteForm, NoteForm } from "@/components/learning-forms";
+import { LessonContent } from "@/components/lesson-content";
 import { readLesson } from "@/learning/service";
-import { videoEmbedUrl } from "@/learning/video";
 
 type Props = { params: Promise<{ slug: string; lessonId: string }> };
 
@@ -40,7 +40,6 @@ export default async function LessonPage({ params }: Props) {
   const position = outline.findIndex((step) => step.id === lesson.id);
   const previous = outline.slice(0, position).findLast((step) => step.unlocked);
   const next = outline.slice(position + 1).find((step) => step.unlocked);
-  const embed = lesson.kind === "video" ? videoEmbedUrl(lesson.videoUrl) : null;
   const modules = Map.groupBy(outline, (step) => step.moduleId);
 
   return (
@@ -54,12 +53,7 @@ export default async function LessonPage({ params }: Props) {
           <p className="course-topic">{courseTitle}</p>
           <h1>{lesson.title}</h1>
           <p className="lesson-meta">{enrolled ? `Lesson ${position + 1} of ${outline.length}` : "Free preview"} · {formatDuration(lesson.durationMinutes)}</p>
-          {lesson.kind === "video" && (embed
-            ? <iframe className="lesson-video" src={embed} title={`Video: ${lesson.title}`} allow="fullscreen; picture-in-picture; encrypted-media" allowFullScreen />
-            : <p className="empty">This video isn’t available right now.</p>)}
-          <div className="lesson-body">
-            {lesson.body?.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-          </div>
+          <LessonContent title={lesson.title} kind={lesson.kind} videoUrl={lesson.videoUrl ?? null} body={lesson.body ?? ""} />
         </article>
         <div className="lesson-actions">
           {previous && <Link className="secondary-button" href={`/courses/${slug}/lessons/${previous.id}`}><ArrowLeft size={16} aria-hidden /> Previous</Link>}

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid, varchar,
+  bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, varchar,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
@@ -11,6 +11,10 @@ export const courseArtwork = pgEnum("course_artwork", ["terminal", "design", "da
 export const lessonKind = pgEnum("lesson_kind", ["article", "video"]);
 export const userRole = pgEnum("user_role", ["student", "instructor", "admin"]);
 export const enrollmentStatus = pgEnum("enrollment_status", ["active", "completed", "canceled"]);
+
+export const versionState = pgEnum("version_state", ["draft", "in_review", "published"]);
+export const permissions = ["reviews_view", "reviews_decide", "people_view", "audit_view"] as const;
+export const staffPermission = pgEnum("staff_permission", permissions);
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date());
@@ -36,6 +40,8 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  // Set when this session passes the staff second-factor check.
+  mfaVerifiedAt: timestamp("mfa_verified_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => [index("sessions_user_idx").on(table.userId)]);
@@ -76,6 +82,38 @@ export const rateLimits = pgTable("rate_limits", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
+// Staff. The admin role is the superuser; everyone else needs explicit grants.
+
+export const staffGrants = pgTable("staff_grants", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  permission: staffPermission().notNull(),
+  createdAt: createdAt(),
+}, (table) => [primaryKey({ columns: [table.userId, table.permission] })]);
+
+export const staffAuthenticators = pgTable("staff_authenticators", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  encryptedSecret: text("encrypted_secret").notNull(),
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  // The last accepted 30-second step, so a code can't be used twice.
+  lastStep: integer("last_step").notNull().default(0),
+  recoveryHashes: text("recovery_hashes").array().notNull().default(sql`'{}'::text[]`),
+});
+
+// Append-only: migration 0004 adds a trigger that rejects updates and deletes.
+export const auditEvents = pgTable("audit_events", {
+  id: uuid().defaultRandom().primaryKey(),
+  // Empty when the setup command made the change.
+  actorId: uuid("actor_id").references(() => users.id),
+  action: text().notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: uuid("target_id").notNull(),
+  detail: jsonb().$type<Record<string, string | string[] | number>>().notNull().default({}),
+  createdAt: createdAt(),
+}, (table) => [
+  index("audit_events_recent_idx").on(table.createdAt, table.id),
+  index("audit_events_target_idx").on(table.targetId),
+]);
+
 // Catalog. A course keeps one ID and URL; its content lives in versions.
 
 export const categories = pgTable("categories", {
@@ -88,6 +126,7 @@ export const courses = pgTable("courses", {
   id: uuid().defaultRandom().primaryKey(),
   categoryId: uuid("category_id").notNull().references(() => categories.id),
   slug: varchar({ length: 120 }).notNull().unique(),
+  ownerId: uuid("owner_id").references(() => users.id),
   status: courseStatus().notNull().default("draft"),
   publishedVersionId: uuid("published_version_id"),
   publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -102,6 +141,7 @@ export const courses = pgTable("courses", {
   }),
   index("courses_catalog_idx").on(table.publishedAt, table.slug).where(sql`${table.status} = 'published'`),
   index("courses_category_idx").on(table.categoryId),
+  index("courses_owner_idx").on(table.ownerId),
 ]);
 
 export const courseVersions = pgTable("course_versions", {
@@ -113,13 +153,21 @@ export const courseVersions = pgTable("course_versions", {
   description: text().notNull(),
   level: courseLevel().notNull(),
   artwork: courseArtwork().notNull(),
-  durationMinutes: integer("duration_minutes").notNull(),
+  // The sum of its lessons, kept up to date by the editor.
+  durationMinutes: integer("duration_minutes").notNull().default(0),
+  state: versionState().notNull().default("draft"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewedBy: uuid("reviewed_by").references(() => users.id),
+  feedback: varchar({ length: 2000 }).notNull().default(""),
   createdAt: createdAt(),
 }, (table) => [
+  uniqueIndex("one_working_version").on(table.courseId).where(sql`${table.state} <> 'published'`),
+  index("course_versions_review_idx").on(table.submittedAt).where(sql`${table.state} = 'in_review'`),
   unique("course_version_number").on(table.courseId, table.number),
   unique("course_version_identity").on(table.id, table.courseId),
   check("course_version_positive_number", sql`${table.number} > 0`),
-  check("course_version_positive_duration", sql`${table.durationMinutes} > 0`),
+  check("course_version_duration", sql`${table.durationMinutes} > 0 or ${table.state} = 'draft'`),
 ]);
 
 export const courseModules = pgTable("course_modules", {
