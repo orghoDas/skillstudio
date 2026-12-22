@@ -248,7 +248,7 @@ The pass found **21 new issues** that the green suite doesn't cover:
 <a id="d-04"></a>
 #### D-04 (2026-12-22): The Next.js app replaces Django, with free courses only
 
-**Decision (owner).** SkillStudio is being rebuilt in `frontend/` as a Next.js app. Django stays as a local reference for workflows. In the new app:
+**Decision (owner).** SkillStudio is being rebuilt in `web/` as a Next.js app. Django stays as a local reference for workflows. In the new app:
 - Every course is free. There is no wallet, payment, coupon, refund or payout system.
 - Enrolling requires a signed-in account.
 - Users sign in with email and password or Google. Mailjet sends account verification and password reset emails.
