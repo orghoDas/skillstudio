@@ -77,7 +77,7 @@ The domain layering (services, policies, serializers per app) is good, and the a
 | P2 | 39 | 11 (ERR-02, STU-03, CRS-08, CRS-09, PAY-10, ADM-02, LRN-05, FE-04, ACC-02, ACC-03, RPT-01); +3 from the 2026-11-24 mobile audit (FE-07, FE-08, FE-11) |
 | P3 | 14 | 6 (REPO-04, DOC-03, FE-05, FE-06, API-05, TEST-03); +1 from the 2026-11-24 mobile audit (FE-09) |
 | **Total** | **93** | **21** (+5 from the 2026-11-24 mobile audit) |
-| *Resolved so far* | *89 (SEC-02, SEC-04, SEC-05, SEC-06, SEC-07, ASM-01, ASM-02, API-01, API-02, API-03, PAY-01, PAY-02, PAY-03, PAY-06, PAY-07, PAY-08, PAY-09, ENR-01, LRN-01, LRN-02, LRN-03, FE-01, BUG-01, BUG-02, OPS-01, OPS-02, OPS-03, CRS-01, TEST-01, OPS-05, TEST-02, EXM-01, REPO-01, REPO-02, REPO-03, DOC-01, DOC-02, DEP-01, ASM-04, ADM-01, SEC-09, EXM-03, STU-02, CRS-02, CRS-03, CRS-04, CRS-05, CRS-06, CRS-07, ENR-02, ENR-03, ERR-01, STU-01, EXM-02, CRT-01, ACC-01, PERF-01, API-04 on 2026-11-21, OPS-04, SEC-08, FE-02, ASM-03, INS-01 on 2026-11-22, and FE-03, LRN-04, SEC-10, EXM-04, ERR-02, STU-03, CRS-08, CRS-09, PAY-10, ADM-02, LRN-05, FE-04, ACC-02, ACC-03, RPT-01, REPO-04, DOC-03, FE-05, FE-06, API-05, TEST-03 on 2026-11-23, and FE-07, FE-08, FE-09, FE-10, FE-11 on 2026-11-24). Four partially resolved P0 items remain open (SEC-01, SEC-03, PAY-04, PAY-05). All P1, P2 and P3 findings are resolved.* |
+| *Resolved so far* | *89 (SEC-02, SEC-04, SEC-05, SEC-06, SEC-07, ASM-01, ASM-02, API-01, API-02, API-03, PAY-01, PAY-02, PAY-03, PAY-06, PAY-07, PAY-08, PAY-09, ENR-01, LRN-01, LRN-02, LRN-03, FE-01, BUG-01, BUG-02, OPS-01, OPS-02, OPS-03, CRS-01, TEST-01, OPS-05, TEST-02, EXM-01, REPO-01, REPO-02, REPO-03, DOC-01, DOC-02, DEP-01, ASM-04, ADM-01, SEC-09, EXM-03, STU-02, CRS-02, CRS-03, CRS-04, CRS-05, CRS-06, CRS-07, ENR-02, ENR-03, ERR-01, STU-01, EXM-02, CRT-01, ACC-01, PERF-01, API-04 on 2026-11-21, OPS-04, SEC-08, FE-02, ASM-03, INS-01 on 2026-11-22, and FE-03, LRN-04, SEC-10, EXM-04, ERR-02, STU-03, CRS-08, CRS-09, PAY-10, ADM-02, LRN-05, FE-04, ACC-02, ACC-03, RPT-01, REPO-04, DOC-03, FE-05, FE-06, API-05, TEST-03 on 2026-11-23, and FE-07, FE-08, FE-09, FE-10, FE-11 on 2026-11-24). The Stripe work left in SEC-01, PAY-04 and PAY-05 was dropped on 2026-12-22 ([D-04](#d-04)). One P0 remains open: SEC-03 (credential rotation). All P1, P2 and P3 findings are resolved.* |
 
 ### Follow-up after the 2026-11-22 re-audit
 
@@ -165,11 +165,11 @@ The pass found **21 new issues** that the green suite doesn't cover:
 
 ### Fix these first (in order)
 
-1. [SEC-01](#sec-01) Remove free wallet top-up (to be replaced by Stripe test-mode top-ups for the demo). 🟡 Free top-up removed 2026-11-21; Stripe top-up pending.
+1. [SEC-01](#sec-01) Remove free wallet top-up (to be replaced by Stripe test-mode top-ups for the demo). ⚪ Free top-up removed 2026-11-21; Stripe top-up dropped 2026-12-22 ([D-04](#d-04)).
 2. ~~[PAY-01](#pay-01) Stop double-charging on enroll.~~ ✅ Done 2026-11-21.
 3. ~~[SEC-02](#sec-02) Fix the login `next` open redirect / `javascript:` XSS.~~ ✅ Done 2026-11-21.
 4. [SEC-03](#sec-03) Rotate and untrack the committed secrets. 🟡 Untracking, `.env.example`, key guard, secret scanning and the git-history scrub are done (2026-11-21); **DB password + production key rotation are still owner actions.**
-5. [PAY-02](#pay-02)–[PAY-05](#pay-05) Put the payments API behind a kill switch until it is rebuilt. 🟡 Superseded by [D-01](#d-01): card route deleted, PAY-02/03 done, webhook rejects all, course fulfilment done (2026-11-21); the Stripe top-up remains.
+5. [PAY-02](#pay-02)–[PAY-05](#pay-05) Put the payments API behind a kill switch until it is rebuilt. 🟡 Superseded by [D-01](#d-01): card route deleted, PAY-02/03 done, webhook rejects all, course fulfilment done (2026-11-21); the Stripe top-up was dropped 2026-12-22 ([D-04](#d-04)).
 6. ~~[LRN-01](#lrn-01)–[LRN-03](#lrn-03) Make the learn → complete → certificate journey work.~~ ✅ Done 2026-11-21.
 7. ~~[FE-01](#fe-01) Unbreak the exam pages (a one-line fix in each of 4 files).~~ ✅ Done 2026-11-21.
 8. ~~[SEC-04](#sec-04), [SEC-05](#sec-05) Fix the ordering injection and the cross-course content injection.~~ ✅ Done 2026-11-21.
@@ -244,20 +244,39 @@ The pass found **21 new issues** that the green suite doesn't cover:
 - [OPS-03](#ops-03) is resolved (`gunicorn` removed).
 - [OPS-04](#ops-04) drops its deploy-only items (Procfile, health and readiness checks).
 - [SEC-03](#sec-03)'s Railway secret-key step is no longer needed once the service is deleted. The Neon database password still has to be rotated.
+
+<a id="d-04"></a>
+#### D-04 (2026-12-22): The Next.js app replaces Django, with free courses only
+
+**Decision (owner).** SkillStudio is being rebuilt in `frontend/` as a Next.js app. Django stays as a local reference for workflows. In the new app:
+- Every course is free. There is no wallet, payment, coupon, refund or payout system.
+- Enrolling requires a signed-in account.
+- Users sign in with email and password or Google. Mailjet sends account verification and password reset emails.
+- The app will be deployed to Vercel.
+- Guests can browse the catalog and open preview lessons. There are no user API keys.
+
+**Documentation:** `docs/` is git-ignored from 2026-12-22, so its plan, route list and OpenAPI snapshot are local files. CI still validates the generated schema but no longer compares it with a snapshot.
+
+**Effect on earlier decisions:** [D-01](#d-01), [D-02](#d-02) and [D-03](#d-03) now describe the Django app only. In the new app every signup is a student, and staff grant the instructor role.
+
+**Effect on findings:**
+- [SEC-01](#sec-01), [PAY-04](#pay-04) and [PAY-05](#pay-05) are closed. Their exploitable parts were fixed or contained on 2026-11-21, and the remaining Stripe top-up will not be built. Django's webhook endpoint keeps returning `503`.
+- [SEC-03](#sec-03) stays open. The exposed credentials still need rotating.
+
 ---
 
 ## 3. Findings index
 
 | ID | Sev | Title |
 |---|---|---|
-| [SEC-01](#sec-01) | P0 | Students can add unlimited funds to their own wallet — 🟡 hole closed 2026-11-21; Stripe test-mode top-up pending |
+| [SEC-01](#sec-01) | P0 | Students can add unlimited funds to their own wallet — ⚪ closed 2026-12-22 (hole closed 2026-11-21; Stripe top-up dropped, D-04) |
 | [SEC-02](#sec-02) | P0 | ~~Login `?next=` is an open redirect and a DOM-XSS sink~~ ✅ resolved 2026-11-21 |
 | [SEC-03](#sec-03) | P0 | Secrets committed to git; rotation still pending *(carried over)* — 🟡 repo side + history scrub done 2026-11-21; Neon password + production key rotation pending |
 | [PAY-01](#pay-01) | P0 | ~~Enrolling charges again for courses already owned (and on double-click)~~ ✅ resolved 2026-11-21 |
 | [PAY-02](#pay-02) | P0 | ~~Payments API crashes: removed `events` domain still referenced~~ ✅ resolved 2026-11-21 (card route deleted, D-01) |
 | [PAY-03](#pay-03) | P0 | ~~Payment amount is client-controlled~~ ✅ resolved 2026-11-21 (server-side pricing, D-01) |
-| [PAY-04](#pay-04) | P0 | Webhooks are unsigned and not idempotent — 🟡 contained 2026-11-21 (webhook rejects all); verified Stripe handler pending |
-| [PAY-05](#pay-05) | P0 | A successful payment never grants an enrollment — 🟡 course side resolved 2026-11-21; top-up side pending (Stripe) |
+| [PAY-04](#pay-04) | P0 | Webhooks are unsigned and not idempotent — ⚪ closed 2026-12-22 (webhook rejects all; Stripe handler dropped, D-04) |
+| [PAY-05](#pay-05) | P0 | A successful payment never grants an enrollment — ⚪ closed 2026-12-22 (course side resolved 2026-11-21; Stripe top-up dropped, D-04) |
 | [LRN-01](#lrn-01) | P0 | ~~Learn page never receives lesson content~~ ✅ resolved 2026-11-21 |
 | [LRN-02](#lrn-02) | P0 | ~~Video lessons can never be completed from the UI~~ ✅ resolved 2026-11-21 |
 | [LRN-03](#lrn-03) | P0 | ~~Completing a course locks the student out of it~~ ✅ resolved 2026-11-21 |
@@ -349,7 +368,7 @@ The pass found **21 new issues** that the green suite doesn't cover:
 ## 4. P0: Critical
 
 <a id="sec-01"></a>
-### SEC-01: Students can add unlimited funds to their own wallet — 🟡 HOLE CLOSED 2026-11-21, STRIPE TOP-UP PENDING
+### SEC-01: Students can add unlimited funds to their own wallet — ⚪ CLOSED 2026-12-22 (hole closed 2026-11-21; Stripe top-up dropped, D-04)
 
 > **Progress 2026-11-21:** the free self-credit is gone.
 > - `WalletView` no longer accepts `POST` (it returns 405, covered by a test), and `AddFundsSerializer` was deleted.
@@ -565,7 +584,7 @@ The serializer becomes validation only; the view calls the service.
 **Done when:** a test that posts `amount=0.01` for a 200.00 course still creates a 200.00 payment, and a draft course returns 404.
 
 <a id="pay-04"></a>
-### PAY-04: Webhooks are unsigned and not idempotent *(carried over)* — 🟡 CONTAINED 2026-11-21, VERIFIED HANDLER PENDING (Stripe)
+### PAY-04: Webhooks are unsigned and not idempotent *(carried over)* — ⚪ CLOSED 2026-12-22 (contained 2026-11-21; Stripe handler dropped, D-04)
 
 > **Contained 2026-11-21.**
 > - The PayPal webhook and its route were removed (D-01: Stripe only).
@@ -584,7 +603,7 @@ The serializer becomes validation only; the view calls the service.
 - Return generic error bodies.
 
 <a id="pay-05"></a>
-### PAY-05: A successful payment never grants an enrollment *(carried over)* — 🟡 COURSE SIDE RESOLVED 2026-11-21, TOP-UP SIDE PENDING (Stripe)
+### PAY-05: A successful payment never grants an enrollment *(carried over)* — ⚪ CLOSED 2026-12-22 (course side resolved 2026-11-21; Stripe top-up dropped, D-04)
 
 > **Progress 2026-11-21 (re-scoped by [D-01](#d-01)).** Course fulfilment is now a single transaction in `purchase_course`:
 > - wallet debit + instructor credit (ledger rows)
@@ -1665,7 +1684,7 @@ The UI can show a lesson as unlocked that the server then refuses.
 <a id="api-04"></a>
 ### API-04: No API contract: inconsistent error and pagination shapes — ✅ RESOLVED 2026-11-21
 
-> **Resolved 2026-11-21.** The OpenAPI schema is served at `/api/schema/`, with a validated snapshot in [docs/openapi.yaml](docs/openapi.yaml) and a pull-request drift check. It documents supported authentication methods, pagination and the shared error envelope. Some hand-built success responses retain a free-form schema.
+> **Resolved 2026-11-21.** The OpenAPI schema is served at `/api/schema/`, with a validated snapshot in `docs/openapi.yaml` and a pull-request drift check. It documents supported authentication methods, pagination and the shared error envelope. Some hand-built success responses retain a free-form schema.
 > - API errors return JSON with `detail`, `code`, and `fields`. Certificate and coupon verification retain their status metadata. The frontend reads the common envelope, including after an access-token refresh.
 > - Standalone list endpoints use `count`, `next`, `previous`, and `results`. Exam attempt history has page navigation. The instructor dashboard uses one canonical route.
 
@@ -2064,7 +2083,7 @@ Move aspirational features to a "Roadmap" section.
 > **Resolved 2026-11-21** (without waiting for API-04):
 > - The roughly 5,200 lines of hand-written app docs were replaced by short READMEs per app (about 25–50 lines each), checked against the code. Each covers the models, the rules and invariants, and where the logic lives.
 > - `accounts/QUICKSTART.md`, `courses/QUICKSTART.md`, `enrollments/QUICKSTART.md` and `enrollments/IMPLEMENTATION_SUMMARY.md` were deleted.
-> - Endpoints now live in **[docs/API_ROUTES.md](docs/API_ROUTES.md)**. `python manage.py api_routes --write` generates it from the URLconf: path, methods, DRF permission classes and view, for all 132 API routes.
+> - Endpoints now live in **`docs/API_ROUTES.md`**. `python manage.py api_routes --write` generates it from the URLconf: path, methods, DRF permission classes and view, for all 132 API routes.
 > - `core.tests.ProjectHygieneTests` fails when the file is stale.
 > - [API-04](#api-04) publishes the OpenAPI schema at `/api/schema/`.
 
@@ -2267,9 +2286,9 @@ Move aspirational features to a "Roadmap" section.
 
 | Phase | Goal | Items | Rough size |
 |---|---|---|---|
-| **0: Stop the bleeding** | Close money and security holes; nothing new built | SEC-01 🟡, ~~PAY-01~~ ✅, ~~SEC-02~~ ✅, SEC-03 🟡, ~~OPS-05~~ ✅, ~~FE-01~~ ✅, ~~SEC-04~~ ✅, ~~SEC-05~~ ✅, ~~BUG-01~~ ✅, ~~BUG-02~~ ✅, ~~OPS-03~~ ✅; ~~put `/api/payments/*` behind a flag~~ (superseded by D-01: the card route is deleted and the webhook rejects all) | 1–2 days |
+| **0: Stop the bleeding** | Close money and security holes; nothing new built | SEC-01 ⚪, ~~PAY-01~~ ✅, ~~SEC-02~~ ✅, SEC-03 🟡, ~~OPS-05~~ ✅, ~~FE-01~~ ✅, ~~SEC-04~~ ✅, ~~SEC-05~~ ✅, ~~BUG-01~~ ✅, ~~BUG-02~~ ✅, ~~OPS-03~~ ✅; ~~put `/api/payments/*` behind a flag~~ (superseded by D-01: the card route is deleted and the webhook rejects all) | 1–2 days |
 | **1: Make learning work** | A student can enroll → learn → complete → get a certificate, and keep access | ~~LRN-01~~ ✅, ~~LRN-02~~ ✅, ~~LRN-03~~ ✅, ~~ASM-01~~ ✅, ~~ASM-02~~ ✅, ~~EXM-01~~ ✅, ~~EXM-03~~ ✅, ~~API-02~~ ✅, ~~API-03~~ ✅, ~~CRS-01~~ ✅, ~~ENR-03~~ ✅, ~~TEST-02~~ ✅ | 3–5 days |
-| **2: One coherent money domain** | Single pricing, fulfilment, ledger, payout and refund path | ~~PAY-02~~ ✅ → ~~PAY-03~~ ✅ → PAY-05 🟡 → PAY-04 🟡 (Stripe top-up + verified webhook) → ~~PAY-07~~ ✅ → ~~PAY-06~~ ✅ → ~~PAY-08~~ ✅ → ~~PAY-09~~ ✅, ~~SEC-07~~ ✅, ~~SEC-09~~ ✅, ~~ADM-01~~ ✅, ~~TEST-01~~ ✅ | 1–2 weeks |
+| **2: One coherent money domain** | Single pricing, fulfilment, ledger, payout and refund path | ~~PAY-02~~ ✅ → ~~PAY-03~~ ✅ → PAY-05 ⚪ → PAY-04 ⚪ (Stripe work dropped, D-04) → ~~PAY-07~~ ✅ → ~~PAY-06~~ ✅ → ~~PAY-08~~ ✅ → ~~PAY-09~~ ✅, ~~SEC-07~~ ✅, ~~SEC-09~~ ✅, ~~ADM-01~~ ✅, ~~TEST-01~~ ✅ | 1–2 weeks |
 | **3: Frontend/API alignment** | Every page talks to a real, documented endpoint | ~~API-01 (build or remove each)~~ ✅, ~~API-04 (OpenAPI + error envelope)~~ ✅, ~~ENR-01~~ ✅, ~~ENR-02~~ ✅, ~~CRS-06~~ ✅, ~~CRS-07~~ ✅, ~~FE-02~~ ✅, ~~ERR-01~~ ✅ | 3–5 days |
 | **4: Hardening** *(re-scoped by [D-03](#d-03): no deployment)* | Observable and hardened for local use | ~~OPS-01~~ ✅, ~~OPS-02~~ ✅, ~~OPS-04 (local items)~~ ✅, ~~SEC-06~~ ✅, ~~SEC-08~~ ✅, ~~PERF-01~~ ✅, ~~CRT-01~~ ✅, ~~CRS-02~~ ✅, ~~CRS-03~~ ✅, ~~CRS-04~~ ✅, ~~CRS-05~~ ✅, ~~ACC-01~~ ✅, ~~STU-01~~ ✅, ~~STU-02~~ ✅, ~~EXM-02~~ ✅, ~~ASM-03~~ ✅, ~~INS-01~~ ✅ | 1 week |
 | **5: Hygiene** | Clean repo and truthful docs | ~~REPO-01–03~~ ✅, ~~DOC-01–02~~ ✅, ~~DEP-01~~ ✅, ~~ASM-04~~ ✅ | done |

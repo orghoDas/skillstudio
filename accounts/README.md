@@ -24,4 +24,4 @@ Users, roles, profiles, API keys and login.
 - Role checks live in `permissions.py` (`IsStudent`, `IsInstructor`, `IsAdmin`). `utils.is_platform_admin` means a superuser or `role == "admin"`.
 - There is no email verification and no password-reset flow; both were removed on purpose.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apiaccounts). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

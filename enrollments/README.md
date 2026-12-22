@@ -19,4 +19,4 @@ Who is enrolled in what, how far they have got, and when a course is complete.
 - **`evaluate_and_complete_enrollment`** marks the enrollment `completed` once every required lesson and assessment is done, then issues the certificate (`certificates.services.issue_certificate`).
 - `require_active_enrollment` and `get_access_enrollment` are the helpers views use to load the caller's enrollment.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apienrollments). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

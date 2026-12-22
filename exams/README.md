@@ -18,4 +18,4 @@ Course-level exams built from a question bank.
   - Students can review correct answers after submission when the exam releases grades and enables answer review. Older attempts without snapshots retain their recorded grades and totals.
 - Grading and analytics use the attempt's recorded questions and grading breakdown where available.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apiexams). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

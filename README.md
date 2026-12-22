@@ -2,7 +2,7 @@
 
 A course marketplace built with Django and Django REST Framework. Instructors publish courses with video, text and quiz lessons; students buy them from a wallet, learn lesson by lesson, take timed exams and earn PDF certificates.
 
-The pages are server-rendered Django templates that call the JSON API with `fetch`. There is no separate frontend app. The project runs locally only and is **not deployed** ([Decision D-03](AUDIT_REPORT.md#d-03)).
+The Django reference app renders templates that call its JSON API with `fetch`. It runs locally only ([Decision D-03](AUDIT_REPORT.md#d-03)). The new, independent Next.js app lives in [`frontend/`](frontend/README.md), with a PostgreSQL-backed public catalog in Phase 1. It offers free courses only and has no wallet or payments. The rest of this README describes the Django app. See [Decision D-04](AUDIT_REPORT.md#d-04) for its scope.
 
 Known issues and the fix plan are tracked in [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
@@ -28,7 +28,7 @@ Known issues and the fix plan are tracked in [AUDIT_REPORT.md](AUDIT_REPORT.md).
 - Publish or reject courses that instructors submit for review, and manage users and roles.
 - Approve wallet refunds from Refunds and review manual transfers from Payouts. Mark a bank transfer sent after making it outside SkillStudio.
 
-**Not built yet:** wallet top-ups (planned as Stripe *test mode*, [D-01](AUDIT_REPORT.md#d-01)). Until they exist, there is no user-facing way to add funds. The Stripe webhook endpoint returns `503` on purpose.
+**Not built:** wallet top-ups. They were planned with Stripe and then dropped ([D-04](AUDIT_REPORT.md#d-04)), so there is no user-facing way to add funds. The Stripe webhook endpoint returns `503` on purpose.
 
 ## Architecture
 
@@ -61,9 +61,9 @@ flowchart LR
 | `instructors` | Instructor profile, dashboard, students list, featured instructors |
 | `payments` | Course purchase from the wallet, platform fee, coupons, refunds, payouts, webhook log, disputes |
 
-Each app has a short README covering its rules and invariants. Every endpoint is listed in **[docs/API_ROUTES.md](docs/API_ROUTES.md)**, which is generated from the URLconf.
+Each app has a short README covering its rules and invariants. Run `python manage.py api_routes` to list every endpoint from the URLconf.
 
-The OpenAPI contract is served at `/api/schema/` and checked in as [docs/openapi.yaml](docs/openapi.yaml). Regenerate it after changing the API with `python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yaml`. Pull-request CI validates the generated schema and compares it with the snapshot.
+The OpenAPI contract is served at `/api/schema/` and validated in pull-request CI. The `docs/` folder is git-ignored. To keep a local snapshot, run `python manage.py spectacular --validate --fail-on-warn --file docs/openapi.yaml`.
 
 Standalone list responses use `count`, `next`, `previous`, and `results`. Errors include a readable `detail`, a machine-readable `code`, and a `fields` object for validation messages.
 
@@ -131,7 +131,7 @@ python manage.py test --tag browser           # only the browser tests
 - CI runs Django checks and the full suite on PostgreSQL with Chromium. The separate dependency audit checks the hash-locked runtime requirements with `pip-audit`.
 - `core.tests` also fails in two cases:
   - A model changed without a migration.
-  - [docs/API_ROUTES.md](docs/API_ROUTES.md) is out of date. Fix it with `python manage.py api_routes --write`.
+  - A local `docs/API_ROUTES.md` is out of date. Fix it with `python manage.py api_routes --write`.
 
 Login allows five requests per minute per client IP. Registration and token refresh have their own limits. Enrollment and payment mutations are limited per authenticated user. A throttled request returns HTTP 429 with a `Retry-After` header. Rate counters are held in memory by the local server process and reset on restart.
 
@@ -154,5 +154,4 @@ Login allows five requests per minute per client IP. Registration and token refr
 
 ## Roadmap
 
-The open items in [AUDIT_REPORT.md](AUDIT_REPORT.md) are the roadmap. The main ones:
-- Stripe test-mode wallet top-up (SEC-01, PAY-04, PAY-05).
+New work happens in the Next.js app under [Decision D-04](AUDIT_REPORT.md#d-04). The one open item in [AUDIT_REPORT.md](AUDIT_REPORT.md) is rotating the credentials that were once committed (SEC-03).

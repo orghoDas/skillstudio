@@ -23,4 +23,4 @@ Lesson-level quizzes (multiple choice only).
 - Questions can't be replaced once any attempt exists. Make a new quiz instead.
 - Analytics (`analytics.py`) count finished attempts only. The course owner or a platform admin can read them.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apiassessments). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

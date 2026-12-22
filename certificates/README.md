@@ -9,4 +9,4 @@ Completion certificates with a PDF and a public verification link.
 - The QR code opens the public HTML page at `BACKEND_URL/certificates/verify/<code>/`. Use the address that the recipient can reach. A non-local origin is required with `DEBUG=False`.
 - PDFs bundle Noto Sans, Noto Sans Bengali, and Noto Sans Devanagari under the SIL Open Font License. Complex scripts are shaped with HarfBuzz. Long names and course titles wrap within the page. [Noto font source](https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf)
 
-See the [API routes](../docs/API_ROUTES.md#apicertificates).
+Run `python manage.py api_routes` to list the endpoints.
