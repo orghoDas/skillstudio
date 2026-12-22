@@ -31,22 +31,23 @@ export default async function ArticlePage({ params }: Props) {
   const start = progress.next ?? article.sections[0];
 
   return (
-    <div className="course-page">
+    <div className="article-page">
       <StructuredData data={{
         "@type": "TechArticle", headline: article.title, description: article.summary, wordCount: article.words, articleSection: article.topic, isAccessibleForFree: true, inLanguage: "en",
         datePublished: article.published, dateModified: article.updated, author: { "@type": "Person", name: article.author, url: new URL(`/authors/${article.handle}`, process.env.BETTER_AUTH_URL) },
       }} />
       <div className="listing"><ArticleSource article={article} heading="h1" /></div>
-      <aside className="course-panel" aria-label="About this article">
+      <aside className="article-panel" aria-label="About this article">
         <ArticleMap sections={article.sections} read={progress.done ? progress.read : undefined} />
         {!only && start && <Link className="primary-button" href={`${here}/${start.slug}`}>{!progress.done ? "Start reading" : progress.next ? "Continue reading" : "Read again"} <ArrowRight size={16} aria-hidden /></Link>}
         {reader ? <SaveForm slug={article.slug} title={article.title} saved={reader.saved} /> : <Link className="secondary-button" href={withNext("/sign-in", here)}>Sign in to save</Link>}
         {progress.done > 0 && <p>{progress.done} of {plural(article.sections.length, "section")} read. They’re filled in above.</p>}
         {text && <PageContents headings={text.headings} />}
+        <p><Link className="quiet-link" href={`/report/${article.slug}`}>Report this article</Link></p>
       </aside>
-      <div className="course-details">
+      <div className="article-details">
         <p className="article-lead">{article.summary}</p>
-        {text ? <div className="lesson-body article-body">{text.content}</div> : (
+        {text ? <div className="prose article-body">{text.content}</div> : (
           <section className="detail-section" aria-labelledby="sections">
             <h2 id="sections">Sections</h2>
             <ol className="contents-list">{article.sections.map((section) => (

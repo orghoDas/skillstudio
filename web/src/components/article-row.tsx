@@ -7,15 +7,15 @@ import { ArticleMap, describeArticle } from "./article-map";
 export function ArticleRow({ article, progress, updated, children }: { article: PublicArticle; progress?: Progress; /** Shows when it last changed instead of when it came out. */ updated?: boolean; children?: React.ReactNode }) {
   const date = updated ? article.updated : article.published;
   return (
-    <article className="course-row">
+    <article className="article-row">
       <ArticleMap sections={article.sections} read={progress?.done ? progress.read : undefined} />
       <div>
         <h3><Link href={`/articles/${article.slug}`}>{article.title}</Link></h3>
         <p>{article.summary}</p>
-        <p className="course-contents">{article.author} · {progress?.done ? `${progress.done} of ${plural(article.sections.length, "section")} read` : describeArticle(article.sections)}</p>
+        <p className="article-contents">{article.author} · {progress?.done ? `${progress.done} of ${plural(article.sections.length, "section")} read` : describeArticle(article.sections)}</p>
         {children}
       </div>
-      <ul className="course-facts">
+      <ul className="article-facts">
         <li>{article.topic}</li>
         <li>{readingMinutes(article.words)} min</li>
         <li><time dateTime={date.toISOString()}>{updated && "Updated "}{formatDate(date)}</time></li>

@@ -1,19 +1,24 @@
 import Link from "next/link";
 import { CurrentLink } from "./current-link";
 import { auditLabels, type AuditAction } from "@/audit/record";
-import { formatCode } from "@/certificates/code";
+import { plural, trustLabels } from "@/articles/text";
 import { TableScroll } from "@/components/table-scroll";
 import type { Permission } from "@/staff/permissions";
 import { formatTime, permissionLabels, roleLabels } from "@/staff/labels";
 import type { listAudit } from "@/staff/people";
 
+export const opsPages: { href: string; name: string; permission: Permission }[] = [
+  { href: "/ops/reviews", name: "Reviews", permission: "reviews_view" },
+  { href: "/ops/reports", name: "Reports", permission: "articles_moderate" },
+  { href: "/ops/topics", name: "Topics", permission: "topics_manage" },
+  { href: "/ops/people", name: "People", permission: "people_view" },
+  { href: "/ops/audit", name: "Audit history", permission: "audit_view" },
+];
+
 export function OpsNav({ permissions }: { permissions: ReadonlySet<Permission> }) {
   return (
     <nav className="ops-nav" aria-label="Operations">
-      {permissions.has("reviews_view") && <CurrentLink section href="/ops/reviews">Course reviews</CurrentLink>}
-      {permissions.has("people_view") && <CurrentLink section href="/ops/people">People</CurrentLink>}
-      {permissions.has("certificates_manage") && <CurrentLink section href="/ops/certificates">Certificates</CurrentLink>}
-      {permissions.has("audit_view") && <CurrentLink section href="/ops/audit">Audit history</CurrentLink>}
+      {opsPages.filter(({ permission }) => permissions.has(permission)).map(({ href, name }) => <CurrentLink key={href} section href={href}>{name}</CurrentLink>)}
     </nav>
   );
 }
@@ -33,17 +38,17 @@ type Detail = Awaited<ReturnType<typeof listAudit>>["items"][number]["detail"];
 
 const describe = (value: Detail[string]) => Array.isArray(value)
   ? value.map((item) => permissionLabels[item as Permission] ?? item).join(", ") || "None"
-  : String(roleLabels[value as keyof typeof roleLabels] ?? value);
+  : String(roleLabels[value as keyof typeof roleLabels] ?? trustLabels[value as keyof typeof trustLabels] ?? value);
 
-function describeDetail({ from, to, version, remaining, feedback, code, reason }: Detail) {
+function describeDetail({ from, to, version, remaining, feedback, reason, name, count }: Detail) {
   if (from !== undefined && to !== undefined) return `${describe(from)} → ${describe(to)}`;
   if (remaining !== undefined) return `${remaining} codes left`;
-  if (code !== undefined) return [formatCode(String(code)), reason].filter(Boolean).join(": ");
-  if (reason !== undefined) return String(reason);
+  if (count !== undefined) return plural(Number(count), "report");
+  if (reason !== undefined || name !== undefined) return String(reason ?? name);
   return [version !== undefined && `Version ${version}`, feedback].filter(Boolean).join(": ");
 }
 
-/** Leave out the target column on a page that is already about one person or course. */
+/** Leave out the target column on a page that is already about one person or article. */
 export function AuditTable({ items, showTarget }: { items: Awaited<ReturnType<typeof listAudit>>["items"]; showTarget?: boolean }) {
   if (!items.length) return <p className="empty">Nothing recorded yet.</p>;
   return (
@@ -55,7 +60,7 @@ export function AuditTable({ items, showTarget }: { items: Awaited<ReturnType<ty
             <td className="number">{formatTime(event.createdAt)}</td>
             <td>{event.actor ?? "Setup command"}</td>
             <td>{auditLabels[event.action as AuditAction] ?? event.action}</td>
-            {showTarget && <td>{event.person ?? event.course ?? "Deleted course"}</td>}
+            {showTarget && <td>{event.person ?? event.article ?? event.topic ?? "Deleted article"}</td>}
             <td>{describeDetail(event.detail)}</td>
           </tr>
         ))}</tbody>

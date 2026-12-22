@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auditLabels, type AuditAction } from "@/audit/record";
-import type { SearchParams } from "@/catalog/filters";
+import type { SearchParams } from "@/articles/filters";
 import { Field, Select } from "@/components/form";
 import { AuditTable, OpsNav, pageNumber, Pages } from "@/components/ops";
 import { requireStaff } from "@/staff/access";
@@ -34,7 +34,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Se
       <h1>Audit history</h1>
       <form action="/ops/audit" role="search" className="stack audit-filters">
         <div className="field-row">
-          <Field label="Email or course address" name="q" type="search" defaultValue={values.q} maxLength={100} />
+          <Field label="Email or article address" name="q" type="search" defaultValue={values.q} maxLength={100} />
           <Select label="Action" name="action" defaultValue={values.action} options={[["", "Any action"], ...Object.entries(auditLabels)]} />
           <Field label="From (UTC)" name="from" type="date" defaultValue={values.from} />
           <Field label="To (UTC)" name="to" type="date" defaultValue={values.to} />

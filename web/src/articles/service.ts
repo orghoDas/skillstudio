@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database, type Database } from "@/db/client";
-import { articleImages, articles, articleSections, articleVersions, authorProfiles, topics, users, type trustLevels } from "@/db/schema";
+import { articleImages, articleReports, articles, articleSections, articleVersions, authorProfiles, topics, users, type ArticleCopy, type trustLevels } from "@/db/schema";
 import { keepDiagrams, loadDiagrams } from "@/content/diagrams";
 import { deleteImages } from "@/content/image-store";
 import { imageKey, imageSizes } from "@/content/images";
@@ -12,13 +12,13 @@ import { findMedia } from "@/content/markdown";
 import { staffPermissions } from "@/staff/permissions";
 import { countWords, handleProblem, sectionSlug, slugify } from "./text";
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Reader = Pick<Database, "select">;
 type Section = typeof articleSections.$inferSelect;
 
 /** An expected refusal whose message is safe to show. */
 export class ArticleError extends Error {}
-const refuse: (message: string) => never = (message: string): never => { throw new ArticleError(message); };
+export const refuse: (message: string) => never = (message: string): never => { throw new ArticleError(message); };
 
 export const maxSections = 50;
 
@@ -230,7 +230,7 @@ export async function publishDraft(userId: string, articleId: string): Promise<"
     const now = new Date();
     const target = { targetType: "article", targetId: articleId, detail: { version: version.number } } as const;
     if (author.trust === "trusted") {
-      await tx.update(articleVersions).set({ state: "published", feedback: "" }).where(eq(articleVersions.id, version.id));
+      await tx.update(articleVersions).set({ state: "published", feedback: "", returnedCopy: null }).where(eq(articleVersions.id, version.id));
       await goLive(tx, article, version.id, now);
       await recordAudit(tx, { actorId: userId, action: "article.published", ...target });
       return "published";
@@ -326,7 +326,24 @@ export async function getReview(versionId: string) {
   const [row] = await db.select({ version: articleVersions, article: articles, author: authorProfiles, topic: topics.name })
     .from(articleVersions).innerJoin(articles, eq(articles.id, articleVersions.articleId)).innerJoin(authorProfiles, eq(authorProfiles.userId, articles.authorId))
     .innerJoin(topics, eq(topics.id, articleVersions.topicId)).where(and(eq(articleVersions.id, versionId), eq(articleVersions.state, "in_review")));
-  return row ? { ...row, sections: await sectionsOf(db, versionId) } : null;
+  if (!row) return null;
+  // Compared with what a reviewer last read, or with what readers see now.
+  const { returnedCopy } = row.version;
+  const { publishedVersionId } = row.article;
+  const before = returnedCopy ? { ...returnedCopy, kind: "returned" as const } : publishedVersionId ? { ...await copyOf(db, publishedVersionId), kind: "published" as const } : null;
+  return { ...row, before, sections: await sectionsOf(db, versionId) };
+}
+
+async function copyOf(db: Reader, versionId: string): Promise<ArticleCopy> {
+  const [{ title, summary }] = await db.select({ title: articleVersions.title, summary: articleVersions.summary }).from(articleVersions).where(eq(articleVersions.id, versionId));
+  return { title, summary, sections: (await sectionsOf(db, versionId)).map((section) => ({ key: section.key, title: section.title, body: section.body })) };
+}
+
+/** Where to write to an article's author, and what about. */
+export async function authorContact(articleId: string) {
+  const [row] = await database().select({ email: users.email, slug: articles.slug, disabledAt: users.disabledAt })
+    .from(articles).innerJoin(users, eq(users.id, articles.authorId)).where(eq(articles.id, articleId));
+  return row && !row.disabledAt ? row : null;
 }
 
 /** Locks an article and its author for a member of staff. */
@@ -345,7 +362,7 @@ async function lockForStaff(tx: Transaction, articleId: string) {
  * can't be published unseen. A first approval makes the author trusted.
  */
 export async function decideReview(actorId: string, versionId: string, submittedAt: string, decision: { publish: true } | { publish: false; feedback: string }) {
-  await database().transaction(async (tx) => {
+  return database().transaction(async (tx) => {
     const [found] = await tx.select({ articleId: articleVersions.articleId }).from(articleVersions).where(eq(articleVersions.id, versionId));
     if (!found) return refuse("This submission no longer exists.");
     const { author, article } = await lockForStaff(tx, found.articleId);
@@ -359,21 +376,23 @@ export async function decideReview(actorId: string, versionId: string, submitted
     const reviewed = { reviewedAt: new Date(), reviewedBy: actorId };
     const target = { targetType: "article", targetId: article.id } as const;
     if (!decision.publish) {
-      await tx.update(articleVersions).set({ state: "draft", feedback: decision.feedback, submittedAt: null, ...reviewed }).where(eq(articleVersions.id, versionId));
-      return recordAudit(tx, { actorId, action: "article.returned", ...target, detail: { version: version.number, feedback: decision.feedback } });
+      await tx.update(articleVersions).set({ state: "draft", feedback: decision.feedback, submittedAt: null, returnedCopy: await copyOf(tx, versionId), ...reviewed }).where(eq(articleVersions.id, versionId));
+      await recordAudit(tx, { actorId, action: "article.returned", ...target, detail: { version: version.number, feedback: decision.feedback } });
+      return article.id;
     }
     if (author.trust === "blocked") return refuse("This author is blocked from publishing.");
-    await tx.update(articleVersions).set({ state: "published", feedback: "", ...reviewed }).where(eq(articleVersions.id, versionId));
+    await tx.update(articleVersions).set({ state: "published", feedback: "", returnedCopy: null, ...reviewed }).where(eq(articleVersions.id, versionId));
     await goLive(tx, article, versionId, reviewed.reviewedAt);
     await recordAudit(tx, { actorId, action: "article.published", ...target, detail: { version: version.number } });
     if (author.trust === "new") {
       await tx.update(authorProfiles).set({ trust: "trusted" }).where(eq(authorProfiles.userId, author.userId));
       await recordAudit(tx, { actorId, action: "author.trust_changed", targetType: "person", targetId: author.userId, detail: { from: "new", to: "trusted" } });
     }
+    return article.id;
   });
 }
 
-async function lockToModerate(tx: Transaction, actorId: string, articleId: string) {
+export async function lockToModerate(tx: Transaction, actorId: string, articleId: string) {
   const locked = await lockForStaff(tx, articleId);
   const access = await staffPermissions(tx, actorId);
   if (!access.permissions.has("articles_moderate")) return refuse("You don’t have permission to moderate articles.");
@@ -381,7 +400,7 @@ async function lockToModerate(tx: Transaction, actorId: string, articleId: strin
   return locked;
 }
 
-/** Takes an article away from readers at once. An update waiting for review goes back to its author. */
+/** Takes an article away from readers at once, which settles its reports. An update waiting for review goes back to its author. */
 export async function removeArticle(actorId: string, articleId: string, reason: string) {
   await database().transaction(async (tx) => {
     const { article } = await lockToModerate(tx, actorId, articleId);
@@ -389,6 +408,7 @@ export async function removeArticle(actorId: string, articleId: string, reason: 
     if (article.status === "removed") return refuse("This article was already removed.");
     await tx.update(articles).set({ status: "removed", removalReason: reason, removedFrom: article.status }).where(eq(articles.id, articleId));
     await tx.update(articleVersions).set({ state: "draft", submittedAt: null }).where(and(eq(articleVersions.articleId, articleId), eq(articleVersions.state, "in_review")));
+    await tx.update(articleReports).set({ status: "upheld", decidedAt: new Date(), decidedBy: actorId }).where(and(eq(articleReports.articleId, articleId), eq(articleReports.status, "open")));
     await recordAudit(tx, { actorId, action: "article.removed", targetType: "article", targetId: articleId, detail: { reason } });
   });
 }

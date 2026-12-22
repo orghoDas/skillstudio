@@ -10,7 +10,7 @@ export function ArticleList({ list: { items, total, page, pageCount }, filters, 
   return (
     <section aria-labelledby="results-heading" className="results">
       <h2 id="results-heading">{plural(total, "article")}{filters.query && <> matching “{filters.query}”</>}</h2>
-      {items.length ? <div className="course-list">{items.map((article) => <ArticleRow key={article.id} article={article} updated={filters.sort === "updated"} />)}</div>
+      {items.length ? <div className="article-list">{items.map((article) => <ArticleRow key={article.id} article={article} updated={filters.sort === "updated"} />)}</div>
         : filters.query || filters.topic && !base ? <div className="empty"><p>Try fewer words, or another topic.</p><Link href="/articles" className="text-link">Show all articles <ArrowRight size={16} aria-hidden /></Link></div>
         : <div className="empty"><p>Nothing here yet. You could write the first one.</p><Link href="/write" className="text-link">Start writing <ArrowRight size={16} aria-hidden /></Link></div>}
       {pageCount > 1 && (

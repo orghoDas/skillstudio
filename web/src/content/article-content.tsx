@@ -26,7 +26,7 @@ import type { Database } from "@/db/client";
 import { loadDiagrams, type Diagram } from "./diagrams";
 import { imageSizes } from "./images";
 import { codeMeta, findMedia, imageId, isDiagram } from "./markdown";
-import { codeLines, collectHeadings, dropStyles, imageFigures, lowerHeadings, type Heading } from "./rehype";
+import { codeLines, collectHeadings, dropStyles, formulaFrames, imageFigures, lowerHeadings, type Heading } from "./rehype";
 
 const languages = { ...common, dockerfile, elixir, haskell, http, julia, latex, nginx, powershell, protobuf, scala };
 
@@ -101,7 +101,7 @@ export async function renderArticle(db: Pick<Database, "select" | "insert">, art
     remarkPlugins: [remarkGfm, [remarkMath, { singleDollarTextMath: false }]],
     rehypePlugins: [
       lowerHeadings, [rehypeSlug, { prefix: "s-" }], collectHeadings(headings), imageFigures,
-      [rehypeKatex, { output: "mathml", trust: false, strict: "ignore", maxExpand: 200, maxSize: 20 }],
+      [rehypeKatex, { output: "mathml", trust: false, strict: "ignore", maxExpand: 200, maxSize: 20 }], formulaFrames,
       [rehypeHighlight, { languages, plainText: ["mermaid", "text"] }], codeLines, dropStyles,
     ],
   });

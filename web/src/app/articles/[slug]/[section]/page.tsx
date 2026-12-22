@@ -41,8 +41,8 @@ export default async function SectionPage({ params }: Props) {
   const here = `/articles/${slug}`;
 
   return (
-    <div className="lesson-layout reading-layout">
-      <CloseOnFollow id="outline" className="sheet lesson-outline tree" label="Sections">
+    <div className="section-layout reading-layout">
+      <CloseOnFollow id="outline" className="sheet section-outline tree" label="Sections">
         <a className="skip-link" href="#text">Skip the section list</a>
         <div className="outline-title"><h2><Link href={here}>{article.title}</Link></h2><button type="button" className="icon-button sheet-button" popoverTarget="outline" popoverTargetAction="hide" aria-label="Close sections"><X size={18} aria-hidden /></button></div>
         <ol>{article.sections.map((item) => {
@@ -51,22 +51,23 @@ export default async function SectionPage({ params }: Props) {
           return <li key={item.key}><Link href={`${here}/${item.slug}`} aria-current={item === section ? "page" : undefined}><Icon size={15} aria-hidden /><span>{item.title}<small>{readingMinutes(item.wordCount)} min{read && ", read"}</small></span></Link></li>;
         })}</ol>
       </CloseOnFollow>
-      <div className="lesson-main" id="text" tabIndex={-1}>
-        <div className="lesson-top">
+      <div className="section-main" id="text" tabIndex={-1}>
+        <div className="section-top">
           <Link href={here} className="text-link"><ArrowLeft size={17} aria-hidden /> {article.title}</Link>
           <button type="button" className="secondary-button sheet-button" popoverTarget="outline"><ListTree size={16} aria-hidden /> Sections</button>
         </div>
         <article>
           <h1>{section.title}</h1>
-          <p className="lesson-meta"><Link className="inline-link" href={`/authors/${article.handle}`}>{article.author}</Link> · Section {index + 1} of {article.sections.length} · {readingMinutes(section.wordCount)} min</p>
-          <div className="lesson-body article-body">{content}</div>
+          <p className="section-meta"><Link className="inline-link" href={`/authors/${article.handle}`}>{article.author}</Link> · Section {index + 1} of {article.sections.length} · {readingMinutes(section.wordCount)} min</p>
+          <div className="prose article-body">{content}</div>
         </article>
-        <div className="lesson-actions">
+        <div className="section-actions">
           {previous && <Link className="secondary-button" href={`${here}/${previous.slug}`}><ArrowLeft size={16} aria-hidden /> Previous<span className="visually-hidden">: {previous.title}</span></Link>}
           {reader ? <NextSectionForm slug={slug} section={section.slug} next={next?.title} />
             : next ? <Link className="primary-button" href={`${here}/${next.slug}`}>Next: {next.title} <ArrowRight size={16} aria-hidden /></Link>
             : <Link className="primary-button" href={`/topics/${article.topicSlug}`}>More in {article.topic} <ArrowRight size={16} aria-hidden /></Link>}
         </div>
+        <p><Link className="quiet-link" href={`/report/${slug}`}>Report this article</Link></p>
       </div>
       <PageContents headings={headings} />
     </div>

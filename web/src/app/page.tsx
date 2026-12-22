@@ -50,12 +50,12 @@ export default async function Home() {
             </div>
           </section>
         ) : featured && <ArticleSource article={featured} linked />}
-        <section className="home-catalog" aria-labelledby="newest-title">
+        <section className="home-list" aria-labelledby="newest-title">
           <div className="section-header">
             <h2 id="newest-title">Newest articles</h2>
             <Link href="/articles" className="text-link">All articles <ArrowRight size={18} aria-hidden /></Link>
           </div>
-          {listed.length > 0 ? <div className="course-list">{listed.slice(0, 5).map((article) => <ArticleRow key={article.id} article={article} />)}</div>
+          {listed.length > 0 ? <div className="article-list">{listed.slice(0, 5).map((article) => <ArticleRow key={article.id} article={article} />)}</div>
             : !items.length && <div className="empty"><p>Nothing is published yet. You could write the first one.</p><Link href="/write" className="text-link">Start writing <ArrowRight size={16} aria-hidden /></Link></div>}
         </section>
       </div>

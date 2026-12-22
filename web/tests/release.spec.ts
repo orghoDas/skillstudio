@@ -1,60 +1,11 @@
-import { randomUUID } from "node:crypto";
-import { expect, type Locator } from "@playwright/test";
-import { emailLink, newLearner, password, test } from "./helpers";
+import { expect } from "@playwright/test";
+import { newMember, test } from "./helpers";
 
 test("the health check reports the database", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ status: "ok" });
   expect(response.headers()["cache-control"]).toBe("no-store");
-});
-
-test("a learner can sign up, study and pass a quiz with only the keyboard", async ({ page }) => {
-  test.setTimeout(60_000);
-  const email = `${randomUUID()}@example.test`;
-  const reach = async (target: Locator) => {
-    await expect(target).toBeVisible();
-    for (let presses = 0; presses < 80; presses++) {
-      if (await target.evaluate((element) => element === document.activeElement)) return;
-      await page.keyboard.press("Tab");
-    }
-    throw new Error(`Tab never reached ${target}`);
-  };
-  const type = async (label: string, value: string) => {
-    await reach(page.getByLabel(label, { exact: true }));
-    await page.keyboard.type(value);
-  };
-  const press = async (role: "button" | "link", name: string) => {
-    await reach(page.getByRole(role, { name, exact: true }));
-    await page.keyboard.press("Enter");
-  };
-
-  await page.goto("/sign-up?next=/courses/interface-systems");
-  await type("Name", "Keyboard Learner");
-  await type("Email", email);
-  await type("Password", password);
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
-  await page.goto(await emailLink(email, "Verify your SkillStudio email"));
-  await type("Email", email);
-  await type("Password", password);
-  await page.keyboard.press("Enter");
-  await press("button", "Enroll for free");
-  for (const next of ["Design for contrast", "Structure flexible variants"]) {
-    await press("button", "Complete and continue");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(next);
-  }
-  await press("link", "Take the quiz to continue");
-  await press("button", "Start");
-  for (const [question, answer] of [[0, 'variant="primary"'], [1, "When the same need appears"]] as const) {
-    const choices = page.getByRole("radiogroup").nth(question);
-    await reach(choices.getByRole("radio").first());
-    await page.keyboard.press("Space");
-    for (let presses = 0; presses < 6 && !await choices.getByLabel(answer).isChecked(); presses++) await page.keyboard.press("ArrowDown");
-    await expect(choices.getByLabel(answer)).toBeChecked();
-  }
-  await press("button", "Submit answers");
-  await expect(page.getByRole("heading", { name: "You passed" })).toBeVisible();
 });
 
 test("the frame marks the open page, jumps by keyboard, and keeps opened articles as tabs", async ({ page }) => {
@@ -75,27 +26,54 @@ test("the frame marks the open page, jumps by keyboard, and keeps opened article
   await expect(tabs.getByRole("listitem")).toHaveCount(1);
 });
 
-test("a note with unsaved changes isn't lost by a stray click", async ({ page }) => {
-  await newLearner(page, "/courses/postgresql-performance");
-  await page.getByRole("button", { name: "Enroll for free" }).click();
-  const note = page.getByLabel("Your notes");
-  await note.fill("Check the row estimates");
+test("changes to a form aren't lost by a stray click", async ({ page }) => {
+  await newMember(page, "/write");
+  const bio = page.getByLabel("About you (optional)");
+  await bio.fill("I look after databases.");
   await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("link", { name: "My learning" }).first().click();
-  await expect(note).toHaveValue("Check the row estimates");
-  await note.press("ControlOrMeta+s");
-  await expect(page.getByText("Note saved")).toBeVisible();
-  await expect(page.getByText("Unsaved changes", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "My learning" }).first().click();
-  await expect(page.getByRole("heading", { name: "My learning" })).toBeVisible();
+  await page.getByRole("link", { name: "Library" }).first().click();
+  await expect(bio).toHaveValue("I look after databases.");
+});
+
+test("controls on a phone are big enough to press", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/articles");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  for (const control of await page.locator("main a:visible, header a:visible, button:visible, select:visible, footer a:visible").all()) {
+    // An article title's link covers its whole row, so the row is what a finger hits.
+    const row = control.locator("xpath=ancestor::article[contains(@class, 'article-row')]");
+    expect((await (await row.count() ? row : control).boundingBox())!.height, await control.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  for (const field of await page.locator("select, input[type=search]").all()) await expect(field).toHaveCSS("font-size", "16px");
+});
+
+test("production pages use a fresh CSP nonce without blocking application scripts", async ({ page, request }) => {
+  const policyErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /content security policy/i.test(message.text())) {
+      policyErrors.push(message.text());
+    }
+  });
+  const first = await page.goto("/");
+  const second = await request.get("/");
+  const policy = first?.headers()["content-security-policy"];
+  expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  expect(policy).not.toBe(second.headers()["content-security-policy"]);
+  await page.getByRole("link", { name: "All articles", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Articles", exact: true })).toBeVisible();
+  const missing = await page.goto("/not-a-page");
+  expect(missing?.status()).toBe(404);
+  expect(missing?.headers()["content-security-policy"]).toContain("'strict-dynamic'");
+  await page.getByRole("link", { name: "Browse articles" }).click();
+  await expect(page.getByRole("heading", { name: "Articles", exact: true })).toBeVisible();
+  expect(policyErrors).toEqual([]);
 });
 
 test("search engines and shared links get what they need", async ({ request }) => {
   expect(await (await request.get("/robots.txt")).text()).toContain("Sitemap: http://127.0.0.1:3100/sitemap.xml");
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).toContain("http://127.0.0.1:3100/courses/interface-systems");
-  expect(sitemap).not.toContain("unpublished-instructor-workshop");
   for (const path of ["/articles/system-design-from-scratch", "/articles/system-design-from-scratch/add-a-cache", "/topics/system-design", "/authors/sample-author"]) expect(sitemap).toContain(`http://127.0.0.1:3100${path}<`);
   const feed = await request.get("/feed.xml");
   expect(feed.headers()["content-type"]).toContain("application/rss+xml");

@@ -12,7 +12,7 @@ export default async function Articles({ searchParams }: { searchParams: Promise
   const filters = parseFilters(await searchParams);
   const [list, topics] = await Promise.all([listArticles(filters), publicTopics()]);
   return (
-    <div className="shell catalog-page">
+    <div className="shell list-page">
       <h1>Articles</h1>
       <Search initial={filters.query} />
       <div className="filters">

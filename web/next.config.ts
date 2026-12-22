@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  serverExternalPackages: ["pdfkit", "fontkit"],
-  // Certificates, share images and the home screen icon are drawn on the server with these fonts.
+  // Share images and the home screen icon are drawn on the server with these fonts.
   outputFileTracingIncludes: { "/*": ["./src/fonts/*.ttf"] },
   poweredByHeader: false,
   turbopack: { root: process.cwd() },

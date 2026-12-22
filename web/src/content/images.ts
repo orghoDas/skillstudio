@@ -52,11 +52,11 @@ export async function addImage(userId: string, articleId: string, bytes: Buffer)
   return { id, width: info.width, height: info.height };
 }
 
-/** The picture for a page. Removing an article takes its images away too. */
-export async function getImage(id: string) {
-  const [image] = await database().select({ articleId: articleImages.articleId }).from(articleImages)
-    .innerJoin(articles, eq(articles.id, articleImages.articleId)).where(and(eq(articleImages.id, id), ne(articles.status, "removed")));
-  return image ? readImage(imageKey(image.articleId, id)) : null;
+/** Finds an image. Removing an article takes its images away from everyone but moderators. */
+export async function findImage(id: string) {
+  const [image] = await database().select({ articleId: articleImages.articleId, status: articles.status }).from(articleImages)
+    .innerJoin(articles, eq(articles.id, articleImages.articleId)).where(eq(articleImages.id, id));
+  return image ? { removed: image.status === "removed", read: () => readImage(imageKey(image.articleId, id)) } : null;
 }
 
 /** The sizes of an article's own images. One from another article isn't found. */

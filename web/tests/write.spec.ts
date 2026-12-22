@@ -3,7 +3,7 @@ import { loadEnvConfig } from "@next/env";
 import { expect, type Page } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { newLearner, test } from "./helpers";
+import { newMember, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
@@ -27,7 +27,7 @@ async function tabTo(page: Page, role: "textbox" | "button" | "combobox" | "link
 
 /** Someone with a profile and a draft that has one empty section, opened in the editor. */
 async function writer(page: Page, trust = "new") {
-  const email = await newLearner(page);
+  const email = await newMember(page);
   const [{ id: author }] = await sql`select id from users where email = ${email}`;
   const slug = `write-${randomUUID()}`;
   await sql`insert into author_profiles (user_id, handle, public_name, trust) values (${author}, ${slug.slice(0, 23)}, 'Test writer', ${trust})`;
@@ -42,9 +42,10 @@ async function writer(page: Page, trust = "new") {
 test("a new person writes and submits an article with only the keyboard", async ({ page }) => {
   test.slow();
   const problems: string[] = [];
-  page.on("console", (message) => { if (["error", "warning"].includes(message.type())) problems.push(message.text()); });
+  // Firefox warns about a preloaded font when the computer is too busy to draw the page at once.
+  page.on("console", (message) => { if (["error", "warning"].includes(message.type()) && !message.text().includes("preloaded with link preload")) problems.push(message.text()); });
   page.on("pageerror", (error) => problems.push(error.message));
-  await newLearner(page);
+  await newMember(page);
   await page.goto("/write");
   await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
   const type = async (name: string, value: string) => {
@@ -89,7 +90,7 @@ test("a new person writes and submits an article with only the keyboard", async 
     }
     await isSaved(page);
     await press("link", "Scaling a small web app");
-    await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+    await expect(page.locator("#main").getByRole("link", { name: title, exact: true })).toBeVisible();
   }
 
   await type("Summary", "Build a system one piece at a time.");
@@ -187,6 +188,6 @@ test("images are added from the editor, and a trusted author publishes", async (
 
   // Someone else sees nothing.
   await page.context().clearCookies();
-  await newLearner(page);
+  await newMember(page);
   expect((await page.goto(`/write/${article}`))!.status()).toBe(404);
 });

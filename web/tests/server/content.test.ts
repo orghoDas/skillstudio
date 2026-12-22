@@ -10,7 +10,7 @@ import { getArticle } from "@/articles/public";
 import { GET as diagramRoute } from "@/app/diagrams/[file]/route";
 import { renderArticle } from "@/content/article-content";
 import { clearDraftDiagrams, loadDiagrams, maxDiagrams, maxDiagramSource } from "@/content/diagrams";
-import { addImage, getImage, imageKey, ImageError, maxUpload } from "@/content/images";
+import { addImage, findImage, imageKey, ImageError, maxUpload } from "@/content/images";
 import { diagramTemplates } from "@/content/templates";
 import { codeMeta, findMedia } from "@/content/markdown";
 import { database } from "@/db/client";
@@ -78,6 +78,7 @@ test("math becomes MathML, and a single dollar stays a dollar", async () => {
   const { html } = await render("It costs $5 or $6.\n\n$$\nx^2\n$$\n\nInline $$y$$.\n\n$$\n\\badcommand{\n$$");
   assert.match(html, /costs \$5 or \$6/);
   assert.ok(html.match(/<math/g)!.length >= 2);
+  assert.match(html, /role="region" aria-label="Formula" tabindex="0"/i);
   assert.doesNotMatch(html, /style=/);
 });
 
@@ -154,7 +155,7 @@ test("uploads are redrawn without their details, and refused when they aren't pi
   const image = await addImage(author, id, photo);
   // Turned upright, then made to fit.
   assert.deepEqual([image.width, image.height], [1000, 3000]);
-  const stored = Buffer.from(await new Response(await getImage(image.id)).arrayBuffer());
+  const stored = Buffer.from(await new Response(await (await findImage(image.id))!.read()).arrayBuffer());
   const details = await sharp(stored).metadata();
   assert.deepEqual([details.format, details.exif, details.orientation], ["webp", undefined, undefined]);
   assert.equal(stored.includes("SECRET-PLACE"), false);
@@ -196,7 +197,7 @@ test("publishing waits for working, described diagrams and images", async () => 
   assert.equal((await getArticle(article.slug))?.sections[0].title, "First");
   await db.update(articles).set({ status: "removed", removalReason: "Test", removedFrom: "published" }).where(eq(articles.id, article.id));
   assert.equal(await getArticle(article.slug), null);
-  assert.equal(await getImage(image.id), null);
+  assert.equal((await findImage(image.id))?.removed, true);
 });
 
 test("deleting a draft that was never published deletes its images", async () => {
@@ -205,5 +206,5 @@ test("deleting a draft that was never published deletes its images", async () =>
   await access(file(article.id, image.id));
   assert.equal(await service.deleteDraft(article.author, article.id), true);
   await assert.rejects(access(file(article.id, image.id)));
-  assert.equal(await getImage(image.id), null);
+  assert.equal(await findImage(image.id), null);
 });

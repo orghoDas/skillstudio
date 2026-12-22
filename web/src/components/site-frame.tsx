@@ -25,9 +25,6 @@ async function loadFrame() {
   // Only the areas this person can open. Each page still checks access itself.
   const workspace: Place[] = user ? [
     { href: "/library", name: "Library" }, { href: "/write", name: "Write" },
-    // The course side stays reachable until it's removed.
-    { href: "/learn", name: "My learning" }, { href: "/saved", name: "Saved lessons" }, { href: "/certificates", name: "Certificates" },
-    ...(user.role !== "student" ? [{ href: "/studio", name: "Studio" }] : []),
     ...(staff && staff.permissions.size > 0 ? [{ href: "/ops", name: "Operations" }] : []),
     { href: "/account", name: "Account" },
   ] : [];
@@ -58,7 +55,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
     user ? { href: "/library", name: "Library" } : { href: "/sign-in", name: "Sign in" },
   ];
   const places = [
-    { href: "/", name: "Home" }, { href: "/articles", name: "All articles" }, ...tree.topics.map((topic) => ({ href: `/topics/${topic.slug}`, name: topic.name, kind: "Topic" })), ...(user ? workspace : [{ href: "/write", name: "Write" }]), { href: "/courses", name: "Course catalog" }, { href: "/verify", name: "Verify a certificate" },
+    { href: "/", name: "Home" }, { href: "/articles", name: "All articles" }, ...tree.topics.map((topic) => ({ href: `/topics/${topic.slug}`, name: topic.name, kind: "Topic" })), ...(user ? workspace : [{ href: "/write", name: "Write" }]),
     ...(user ? [] : [{ href: "/sign-in", name: "Sign in" }, { href: "/sign-up", name: "Create an account" }]),
     ...tree.topics.flatMap((topic) => topic.articles.map((article) => ({ href: `/articles/${article.slug}`, name: article.title, kind: topic.name }))),
   ];
@@ -88,7 +85,7 @@ export async function SiteFrame({ children }: { children: React.ReactNode }) {
       <footer className="status-bar">
         <span>Free</span>
         <span>Open to write</span>
-        <a href="/feed.xml">RSS feed</a>
+        <nav aria-label="About SkillStudio"><Link href="/rules">Rules</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><a href="/feed.xml">RSS feed</a></nav>
       </footer>
     </>
   );

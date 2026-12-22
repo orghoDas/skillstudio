@@ -39,11 +39,11 @@ async function saveToOutbox(email: Email, directory: string) {
   await writeFile(path.join(directory, `${Date.now()}-${randomUUID()}.json`), JSON.stringify(email, null, 2));
 }
 
-/** Sends an account email. Failures are logged without the address, link, or token. */
-export async function sendEmail(email: Email) {
+/** Sends an email. Failures are logged without the address, link, or token. Each kind has its own limit, so news about articles can't use up someone's password resets. */
+export async function sendEmail(email: Email, kind: "account" | "article" = "account") {
   try {
-    if (!await consumeRateLimit(`email:${email.to}`, 5, hour)) {
-      console.warn("Account email skipped: too many messages to one address.");
+    if (!await consumeRateLimit(`${kind === "account" ? "email" : "article-email"}:${email.to}`, kind === "account" ? 5 : 20, hour)) {
+      console.warn("Email skipped: too many messages to one address.");
       return;
     }
     // For local development and tests. A deployment always uses Mailjet.
@@ -51,6 +51,6 @@ export async function sendEmail(email: Email) {
     if (outbox && !process.env.VERCEL) await saveToOutbox(email, outbox);
     else await sendWithMailjet(email);
   } catch (error) {
-    console.error(`Account email failed (${email.subject}):`, error instanceof Error ? error.message : "unknown error");
+    console.error(`Email failed (${email.subject}):`, error instanceof Error ? error.message : "unknown error");
   }
 }

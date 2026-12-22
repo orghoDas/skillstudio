@@ -92,6 +92,20 @@
       "when": 1797961149573,
       "tag": "0012_reading",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797961945470,
+      "tag": "0013_remove_courses",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797962068310,
+      "tag": "0014_moderation",
+      "breakpoints": true
     }
   ]
 }

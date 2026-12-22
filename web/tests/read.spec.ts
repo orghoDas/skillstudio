@@ -1,12 +1,12 @@
 import { expect } from "@playwright/test";
-import { newLearner, test } from "./helpers";
+import { fitsPhones, newMember, test } from "./helpers";
 
 const article = "/articles/system-design-from-scratch";
 
 test("a guest finds and reads an article on a small phone", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => { if (["error", "warning"].includes(message.type())) problems.push(message.text()); });
-  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth), page.url()).toBe(320);
+  const fits = () => fitsPhones(page);
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Deep dives,\s*one section\s*at a time\./);
@@ -49,7 +49,7 @@ test("a reader saves an article and picks up where they stopped", async ({ page 
   await page.goto(article);
   await page.getByRole("link", { name: "Sign in to save" }).click();
   await expect(page).toHaveURL(/next=%2Farticles%2Fsystem-design-from-scratch/);
-  await newLearner(page, article);
+  await newMember(page, article);
   await page.getByRole("button", { name: "Save System design" }).click();
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
   await page.getByRole("link", { name: "Start reading" }).click();

@@ -17,7 +17,7 @@ export default async function Library() {
       {reading.length > 0 && (
         <section className="workspace-section" aria-labelledby="reading">
           <h2 id="reading">Continue reading</h2>
-          <div className="course-list">{reading.map(({ article, progress }) => (
+          <div className="article-list">{reading.map(({ article, progress }) => (
             <ArticleRow key={article.id} article={article} progress={progress}><Link className="secondary-button row-action" href={`/articles/${article.slug}/${progress.next!.slug}`}>Next: {progress.next!.title}</Link></ArticleRow>
           ))}</div>
         </section>
@@ -25,7 +25,7 @@ export default async function Library() {
       {saved.length > 0 && (
         <section className="workspace-section" aria-labelledby="saved">
           <h2 id="saved">Saved</h2>
-          <div className="course-list">{saved.map(({ article, progress }) => (
+          <div className="article-list">{saved.map(({ article, progress }) => (
             <ArticleRow key={article.id} article={article} progress={progress}><div className="row-action"><SaveForm slug={article.slug} title={article.title} saved /></div></ArticleRow>
           ))}</div>
         </section>

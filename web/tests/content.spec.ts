@@ -3,7 +3,7 @@ import { loadEnvConfig } from "@next/env";
 import { expect } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { newLearner, test } from "./helpers";
+import { newMember, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
@@ -62,7 +62,7 @@ test("an article with every kind of content reads well and nothing is blocked", 
   page.on("console", (message) => { if (["error", "warning"].includes(message.type())) problems.push(message.text()); });
   page.on("pageerror", (error) => problems.push(error.message));
 
-  const email = await newLearner(page);
+  const email = await newMember(page);
   const [{ id: author }] = await sql`select id from users where email = ${email}`;
   const slug = `content-${randomUUID()}`;
   await sql`insert into author_profiles (user_id, handle, public_name) values (${author}, ${slug.slice(0, 28).replace(/-$/, "")}, 'Test writer')`;

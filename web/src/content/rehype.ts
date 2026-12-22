@@ -54,5 +54,11 @@ export const imageFigures = () => (tree: Root) => visit(tree, "element", (node, 
   return index + images.length;
 });
 
+/** A formula on its own lines scrolls sideways when it doesn't fit, so the keyboard must be able to reach it. */
+export const formulaFrames = () => (tree: Root) => visit(tree, "element", (node, _index, parent) => {
+  if (node.tagName !== "math" || node.properties.display !== "block" || parent?.type !== "element") return;
+  Object.assign(parent.properties, { role: "region", ariaLabel: "Formula", tabIndex: 0 });
+});
+
 /** Inline styles, such as table alignment and math errors, are blocked by the security policy. */
 export const dropStyles = () => (tree: Root) => visit(tree, "element", (node) => { delete node.properties.style; });

@@ -42,6 +42,12 @@ export const readingMinutes = (words: number) => Math.max(1, Math.round(words / 
 type Status = "draft" | "published" | "withdrawn" | "removed";
 type State = "draft" | "in_review" | "published";
 
+export const statusLabels = { draft: "Draft", published: "Published", withdrawn: "Taken down by its author", removed: "Removed by staff" } as const;
+export const trustLabels = { new: "New, reviewed first", trusted: "Trusted, publishes directly", blocked: "Blocked from publishing" } as const;
+export const reasonLabels = {
+  spam: "Spam or advertising", copied: "Copied from someone else", wrong: "Dangerously wrong", harmful: "Hateful or harmful", private: "Someone’s private information", other: "Something else",
+} as const;
+
 /** One label for an article and its newest version. */
 export function articleLabel(status: Status, state: State, feedback: string) {
   if (status === "removed") return "Removed by staff";

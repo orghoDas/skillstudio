@@ -29,7 +29,7 @@ export default async function EditSection(props: Props) {
   const editable = version.state === "draft" && article.status !== "removed";
   const line = Number((await props.searchParams).line);
   const [{ content }, problems] = await Promise.all([renderArticle(database(), article.id, section.body), editable ? sectionProblems(database(), article.id, section) : []]);
-  const preview = section.body ? <div className="lesson-body article-body">{content}</div> : <p>What you write shows up here as readers will see it.</p>;
+  const preview = section.body ? <div className="prose article-body">{content}</div> : <p>What you write shows up here as readers will see it.</p>;
   const [previous, next] = [sections[index - 1], sections[index + 1]];
   return (
     <div className="shell workspace-page">

@@ -20,7 +20,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
   // A retired topic is only worth a page while it has articles.
   if (!list.total && !topic.active) notFound();
   return (
-    <div className="shell catalog-page">
+    <div className="shell list-page">
       <h1>{topic.name}</h1>
       <ArticleList list={list} filters={filters} base={`/topics/${topic.slug}`} />
     </div>

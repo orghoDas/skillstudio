@@ -66,7 +66,7 @@ export default async function EditArticle({ params }: Props) {
         <section className="workspace-section" aria-labelledby="sections-title">
           <h2 id="sections-title">Sections</h2>
           {sections.length > 0 ? (
-            <ol className="lesson-rows section-rows">{sections.map((section, index) => (
+            <ol className="edit-rows section-rows">{sections.map((section, index) => (
               <li key={section.id}>
                 <div><Link href={`/write/${articleId}/${section.id}`}>{section.title}</Link><span>{section.wordCount ? plural(section.wordCount, "word") : "Empty"}</span></div>
                 {editable && <MoveButtons action={moveSectionAction} values={{ ...values, sectionId: section.id }} name={section.title} first={index === 0} last={index === sections.length - 1} />}
@@ -95,6 +95,7 @@ export default async function EditArticle({ params }: Props) {
                     <li key={problemText(problem)}>{problem.section ? <Link className="inline-link" href={`/write/${articleId}/${problem.section.id}${problem.line ? `?line=${problem.line}` : ""}`}>{problemText(problem)}</Link> : problemText(problem)}</li>
                   ))}</ul></>
                 ) : <p>{trusted ? "Everything is ready. Your article goes live at once." : "Everything is ready. A reviewer reads your first article. After it’s approved, you publish on your own."}</p>}
+                <p>Your article must follow the <Link className="inline-link" href="/rules">content rules</Link>.</p>
                 <ActionForm action={publishAction} values={values} submit={trusted ? article.status === "draft" ? "Publish" : "Publish update" : "Submit for review"} disabled={problems.length > 0} />
               </section>
             )}
