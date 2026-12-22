@@ -38,4 +38,4 @@ Lesson **order** (which lesson is unlocked) is a separate rule: `enrollments.ser
 - Migration `courses/0007` converts legacy assignment and resource lessons to text. Their existing lesson IDs, content, and attachments carry over.
 - `python manage.py create_categories` seeds the categories.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apicourses). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

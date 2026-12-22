@@ -18,4 +18,4 @@ The student's own space, and the **wallet ledger** that every money movement use
 - A streak stays current when the last activity was yesterday. Migration `students/0003` recovers the UTC dates still visible in old progress timestamps. Daily watch totals start with newly recorded activity because old progress rows contain only cumulative watch time.
 - Taking notes requires an `active` or `completed` enrollment in the lesson's course.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apistudents). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

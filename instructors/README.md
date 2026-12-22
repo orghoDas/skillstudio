@@ -12,4 +12,4 @@ The instructor's profile and dashboards.
 - `/api/instructors/featured/` is public: it lists instructors with published courses, most students first.
 - `/api/instructors/dashboard/` returns the signed-in instructor's overview.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apiinstructors). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.

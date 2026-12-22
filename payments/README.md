@@ -27,4 +27,4 @@ Money: course purchases, platform fee, coupons, refunds, payouts, webhook log an
 - `python manage.py reconcile_payout_ledger` checks that payouts and wallet debits agree.
 - Errors raised by the services are subclasses of `PaymentsError` (`PurchaseError`, `RefundError`, `PayoutError`). Views turn them into `4xx` responses.
 
-Endpoints: see [docs/API_ROUTES.md](../docs/API_ROUTES.md#apipayments). That file is generated from the URLconf, so it is always current.
+Endpoints: run `python manage.py api_routes` to list them from the URLconf.
