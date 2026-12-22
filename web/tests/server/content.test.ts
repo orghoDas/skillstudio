@@ -6,7 +6,7 @@ import { eq, inArray } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import * as service from "@/articles/service";
-import { readSection } from "@/articles/public";
+import { getArticle } from "@/articles/public";
 import { GET as diagramRoute } from "@/app/diagrams/[file]/route";
 import { renderArticle } from "@/content/article-content";
 import { clearDraftDiagrams, loadDiagrams, maxDiagrams, maxDiagramSource } from "@/content/diagrams";
@@ -50,7 +50,7 @@ test("code options give a title, a description and marked lines", () => {
   assert.deepEqual(codeMeta(null), { title: undefined, alt: undefined, marked: new Set() });
   assert.ok(codeMeta("{1-999999999}").marked.size <= 1001);
   assert.deepEqual(findMedia('Text\n\n```mermaid alt="Flow"\nflowchart LR\n```\n\n![ A ](/x.png)'), {
-    diagrams: [{ source: "flowchart LR", alt: "Flow", line: 3 }], images: [{ id: undefined, alt: "A", line: 7 }],
+    diagrams: [{ source: "flowchart LR", alt: "Flow", line: 3 }], images: [{ id: undefined, alt: "A", line: 7 }], code: 0,
   });
 });
 
@@ -193,10 +193,9 @@ test("publishing waits for working, described diagrams and images", async () => 
   await article.write(`![A box](/images/${image.id})\n\n\`\`\`mermaid alt="A to B"\nflowchart LR\n  A --> B\n\`\`\``);
   assert.equal(await problems(), "");
 
-  assert.equal((await readSection(article.slug, "first"))?.section.title, "First");
-  assert.equal(await readSection(article.slug, "second"), null);
+  assert.equal((await getArticle(article.slug))?.sections[0].title, "First");
   await db.update(articles).set({ status: "removed", removalReason: "Test", removedFrom: "published" }).where(eq(articles.id, article.id));
-  assert.equal(await readSection(article.slug, "first"), null);
+  assert.equal(await getArticle(article.slug), null);
   assert.equal(await getImage(image.id), null);
 });
 

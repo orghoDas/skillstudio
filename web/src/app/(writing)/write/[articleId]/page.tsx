@@ -6,7 +6,7 @@ import {
 } from "@/articles/actions";
 import { requireOwnedArticle } from "@/articles/page-access";
 import { activeTopics, getProfile, problemText, publishingProblems } from "@/articles/service";
-import { articleLabel, readingMinutes } from "@/articles/text";
+import { articleLabel, plural, readingMinutes } from "@/articles/text";
 import { ActionForm } from "@/components/action-form";
 import { ArticleDetailsForm } from "@/components/article-forms";
 import { MoveButtons } from "@/components/move-buttons";
@@ -17,8 +17,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 type Props = { params: Promise<{ articleId: string }> };
-
-const count = (number: number, word: string) => `${number.toLocaleString("en-US")} ${word}${number === 1 ? "" : "s"}`;
 
 export default async function EditArticle({ params }: Props) {
   const { articleId } = await params;
@@ -35,7 +33,7 @@ export default async function EditArticle({ params }: Props) {
       <Link href="/write" className="text-link"><ArrowLeft size={17} aria-hidden /> Your articles</Link>
       <div>
         <h1>{version.title}</h1>
-        <p className="status-line">{articleLabel(article.status, version.state, version.feedback)} · {topic} · {count(sections.length, "section")} · {count(words, "word")}{words > 0 && `, about ${count(readingMinutes(words), "minute")}`}</p>
+        <p className="status-line">{articleLabel(article.status, version.state, version.feedback)} · {topic} · {plural(sections.length, "section")} · {plural(words, "word")}{words > 0 && `, about ${plural(readingMinutes(words), "minute")}`}</p>
       </div>
 
       {article.status === "removed" && <section className="notice notice--attention"><h2>Removed by our staff</h2><p className="preserve-lines">{article.removalReason}</p><p>Readers can’t see this article, and it can’t be edited.</p></section>}
@@ -50,7 +48,7 @@ export default async function EditArticle({ params }: Props) {
           {version.state === "published" ? <p>To change it, start an update. Readers keep seeing this version until you publish the new one.</p> : <p>Readers see the published version until you publish this update.</p>}
           <div className="button-row">
             {version.state === "published" && <ActionForm action={startUpdateAction} values={values} submit="Start an update" />}
-            {version.state === "published" && sections[0] && <Link className="secondary-button" href={`/articles/${article.slug}/${sections[0].slug}`}>Read it</Link>}
+            <Link className="secondary-button" href={`/articles/${article.slug}`}>Read it</Link>
             <ActionForm action={takeDownAction} values={{ ...values, withdrawn: "true" }} submit="Take down" buttonClass="danger-button" confirm="Take this article down? Readers can’t open it until you put it back." />
           </div>
         </section>
@@ -70,7 +68,7 @@ export default async function EditArticle({ params }: Props) {
           {sections.length > 0 ? (
             <ol className="lesson-rows section-rows">{sections.map((section, index) => (
               <li key={section.id}>
-                <div><Link href={`/write/${articleId}/${section.id}`}>{section.title}</Link><span>{section.wordCount ? count(section.wordCount, "word") : "Empty"}</span></div>
+                <div><Link href={`/write/${articleId}/${section.id}`}>{section.title}</Link><span>{section.wordCount ? plural(section.wordCount, "word") : "Empty"}</span></div>
                 {editable && <MoveButtons action={moveSectionAction} values={{ ...values, sectionId: section.id }} name={section.title} first={index === 0} last={index === sections.length - 1} />}
               </li>
             ))}</ol>

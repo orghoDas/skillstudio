@@ -34,6 +34,9 @@ export function countWords(body: string) {
 /** About 8,000 words, which is already a long section. */
 export const maxSectionLength = 50_000;
 
+export const plural = (count: number, word: string) => `${count.toLocaleString("en-US")} ${word}${count === 1 ? "" : "s"}`;
+export const formatDate = (date: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(date);
+
 export const readingMinutes = (words: number) => Math.max(1, Math.round(words / 200));
 
 type Status = "draft" | "published" | "withdrawn" | "removed";

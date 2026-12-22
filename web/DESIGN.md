@@ -1,6 +1,6 @@
 ---
 name: SkillStudio
-description: A free course site for tech workers, drawn as a black and white code editor whose files are courses.
+description: A free article site for tech workers, drawn as a black and white code editor whose files are articles.
 colors:
   white: "#ffffff"
   white-pressed: "#cfcfcf"
@@ -121,11 +121,13 @@ components:
 
 **Creative North Star: "The Code Editor"**
 
-SkillStudio is a code editor whose files are courses. You browse a file tree, open a course as a tab, and read its real contents as source. The frame stays still and one document scrolls inside it.
+SkillStudio is a code editor whose files are articles. You browse a file tree, open an article as a tab, and read its real contents as source. The frame stays still and one document scrolls inside it.
 
 The look is one code typeface in black, white and grey. With no color to lean on, state is carried by white fill, weight, borders, icons and words. The site is dark only.
 
-The audience is everyone who works in tech, not only programmers. The main message is "Learn by building." Lessons are articles, videos and quizzes, and there are no coding exercises, so the editor look must never turn into a claim that people write code here.
+The audience is everyone who works in tech, not only programmers. The main message is "Deep dives, one section at a time." There are no coding exercises, so the editor look must never turn into a claim that people run code here.
+
+The older course pages use the same parts until they are removed. Where this file says course, the article version follows the same rule unless it has its own entry.
 
 All styles live in `src/app/globals.css`, with the tokens at the top. Components are in `src/components`.
 
@@ -135,7 +137,7 @@ All styles live in `src/app/globals.css`, with the tokens at the top. Components
 - Square corners and one-pixel rules, with no drop shadows.
 - Fixed editor frame: header, file tree, tabs, status bar.
 - White fill marks what matters now.
-- Pictures are course maps drawn from real course data.
+- Pictures are maps drawn from the real contents of an article or course.
 
 ## Colors
 
@@ -190,9 +192,11 @@ The smallest text is 0.8125rem, used only for the shortcut hint and lesson statu
 
 The body is a grid: header across the top, file tree on the left (17rem), tabs and one scrolling document on the right, status bar across the bottom. The header, tabs and status bar stick to the window. Pages are at most 90rem wide, and text blocks stop at 62ch to 72ch.
 
-A document with line numbers has a 5.25rem left gutter. The home page adds an 11.5rem minimap on the right. The course page adds a 19rem enrollment panel.
+A document with line numbers has a 5.25rem left gutter. The home page adds an 11.5rem minimap on the right. Article and course pages add a 19rem panel, which scrolls by itself if it is taller than the window. A section page adds a 17rem list of its headings from 84em up.
 
-In a lesson, the course outline replaces the file tree. During an exam, the tree and tabs both go, and a bar with progress, save state and time sticks below the header.
+Article text stops at 68 characters. A diagram may use the free width beside it, and scrolls sideways in its frame beyond that.
+
+In a section or lesson, its outline replaces the file tree. During an exam, the tree and tabs both go, and a bar with progress, save state and time sticks below the header.
 
 **Breakpoints**
 - **Up to 84em:** the home minimap goes.
@@ -238,18 +242,24 @@ The block cursor after the SkillStudio name and the home headline is the one orn
 - **Select:** the arrow is `/select-arrow.svg`, because the security policy blocks `data:` images.
 - **Error:** the message has a 2px white border, bold text and an alert icon. Success is a check icon and words.
 - **Unsaved changes:** a white dot with "Unsaved changes" beside the form, and a dot in the active tab.
-- **Search:** a larger field (4rem tall, 2px border) joined to a white "Find a course" button.
+- **Search:** a larger field (4rem tall, 2px border) joined to a white "Search" button.
 
 ### Navigation
 - **File tree:** Muted links with a Raised hover. The current page is white with bold black text.
-- **Tabs:** the last five courses and lessons opened. Other pages have a tab only while open, so private pages leave no trace.
+- **Tabs:** the last five articles, sections, courses and lessons opened. Other pages have a tab only while open, so private pages leave no trace.
 - **Header links:** the current page is white, bold and has a 2px underline.
 - **Go to:** a dialog opened with Ctrl K or Command K. The selected result is white.
-- **Status bar:** two short facts and a certificate link. Keep the facts true.
+- **Status bar:** two short facts and the RSS link. Keep the facts true.
 
 ### Links and focus
 - Links in content are white and underlined. The underline thickens on hover.
 - Focus is a 2px white outline. On a white surface it must be black, and usually inset.
+
+### Article map
+An SVG drawn from the article's sections (`src/components/article-map.tsx`), aligned to the left. For each section, a bright line is the title, grey lines are its text by length, two short indented lines mean it has code, and a box means it has diagrams. With a reader's progress, read sections are solid white and the rest are outlined. It shows the first 12 sections.
+
+### Article row and source
+These follow the course versions below. The source starts `article Name {`. In the library, a row also has a button, which sits above the stretched title link.
 
 ### Course row
 A map, the course title and summary, then topic, level and length, separated by rules. The whole row is the link target: the title link stretches over it, and focus outlines the full row. Don't put another link or button inside.
@@ -276,7 +286,7 @@ Headings keep their Markdown marks (`##`, `###`) in Muted, and lists use hyphens
 A certificate is a white sheet with black text, on the site and in the PDF. A certificate that hasn't been issued, or was revoked, is a dashed black box.
 
 ### Motion
-The home page prints the course source line by line, and the headline cursor blinks four times, then rests. White result panels and certificates unroll once (0.7s). Loading placeholders pulse while the page loads. Chevrons and checkboxes have a transition under 0.2s. All of this is off under reduced motion.
+The home page prints the article source line by line, and the headline cursor blinks four times, then rests. White result panels and certificates unroll once (0.7s). Loading placeholders pulse while the page loads. Chevrons and checkboxes have a transition under 0.2s. All of this is off under reduced motion.
 
 ### Security policy limits
 The production policy blocks inline `style` attributes and `data:` images. Development doesn't send the policy, so a mistake shows only in a production build. Put styles in `globals.css`. For a variable size, use SVG attributes or a `<progress>` element. Share images and the Apple icon may use `style`, because they are rendered to PNG on the server.
@@ -286,7 +296,7 @@ The production policy blocks inline `style` attributes and `data:` images. Devel
 ### Do:
 - **Do** use the tokens in `globals.css` for color, frame sizes and page padding.
 - **Do** use white fill only for active, chosen, primary or done, and pair every state with a word, icon, weight or border.
-- **Do** draw course maps and course facts from real course data and the learner's real progress.
+- **Do** draw maps and facts from real contents and the person's real progress.
 - **Do** keep controls at least 44px tall on phones and touch screens.
 - **Do** switch the focus outline to black on white surfaces.
 - **Do** check new pages at 390px with 200% text, with reduced motion, and in forced colors, where fills that carry meaning need a border or system color.
@@ -297,5 +307,5 @@ The production policy blocks inline `style` attributes and `data:` images. Devel
 - **Don't** use inline `style` attributes or `data:` images on pages.
 - **Don't** round corners or add drop shadows, blurs or gradients.
 - **Don't** show the browser's own disclosure marker.
-- **Don't** use stock pictures or cover art for courses. The course map is the picture.
+- **Don't** use stock pictures or cover art. The map is the picture.
 - **Don't** add an entrance animation to ordinary pages. Motion belongs to the home page, results and certificates.

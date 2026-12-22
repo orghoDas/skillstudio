@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("search finds published courses and links to course details", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Learn by building." })).toBeVisible();
+  await page.goto("/courses");
   const search = page.getByRole("search", { name: "Course search" });
   await search.getByRole("searchbox").fill("TypeScript");
   await search.getByRole("button", { name: "Find a course" }).click();
@@ -50,11 +49,10 @@ test("private course URLs and wildcard searches reveal no private records", asyn
 
 test("navigation and catalog fit a narrow mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/courses");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Find a course" })).toBeVisible();
-  await page.getByRole("link", { name: "View all courses" }).click();
   await expect(page.getByRole("heading", { name: "Course catalog", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   for (const control of await page.locator("main a:visible, header a:visible, button:visible, select:visible").all()) {
@@ -87,12 +85,12 @@ test("production pages use a fresh CSP nonce without blocking application script
   const policy = first?.headers()["content-security-policy"];
   expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
   expect(policy).not.toBe(second.headers()["content-security-policy"]);
-  await page.getByRole("link", { name: "View all courses" }).click();
-  await expect(page.getByRole("heading", { name: "Course catalog", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "All articles", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Articles", exact: true })).toBeVisible();
   const missing = await page.goto("/not-a-page");
   expect(missing?.status()).toBe(404);
   expect(missing?.headers()["content-security-policy"]).toContain("'strict-dynamic'");
-  await page.getByRole("link", { name: "Browse the course catalog" }).click();
-  await expect(page.getByRole("heading", { name: "Course catalog", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Browse articles" }).click();
+  await expect(page.getByRole("heading", { name: "Articles", exact: true })).toBeVisible();
   expect(policyErrors).toEqual([]);
 });

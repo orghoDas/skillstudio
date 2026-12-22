@@ -18,7 +18,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   return (
     <div className="shell catalog-page">
       <h1>Course catalog</h1>
-      <Search initial={filters.query} />
+      <Search kind="courses" initial={filters.query} />
       <button type="button" className="secondary-button sheet-button" popoverTarget="filters"><SlidersHorizontal size={16} aria-hidden /> Filters{active > 0 && ` (${active} on)`}</button>
       <aside id="filters" popover="auto" className="filters sheet" aria-label="Course filters">
         <div className="sheet-heading">

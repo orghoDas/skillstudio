@@ -12,8 +12,8 @@ export default defineConfig({
   projects: [
     { name: "chromium" },
     // Browsers differ in what they block, draw and undo, so writing and reading articles is checked in all three.
-    { name: "firefox", testMatch: ["content.spec.ts", "write.spec.ts"], use: devices["Desktop Firefox"] },
-    { name: "webkit", testMatch: ["content.spec.ts", "write.spec.ts"], use: devices["Desktop Safari"] },
+    { name: "firefox", testMatch: ["content.spec.ts", "read.spec.ts", "write.spec.ts"], use: devices["Desktop Firefox"] },
+    { name: "webkit", testMatch: ["content.spec.ts", "read.spec.ts", "write.spec.ts"], use: devices["Desktop Safari"] },
   ],
   webServer: {
     command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,

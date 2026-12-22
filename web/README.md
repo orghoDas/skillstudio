@@ -1,6 +1,6 @@
 # SkillStudio web
 
-The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify. Instructors see reports on their own courses.
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. People write articles made of sections, with diagrams, code and math, and anyone can read them. Articles are replacing the older course app, which still works until it is removed. That part has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify. Instructors see reports on their own courses.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. To put the app online, follow [DEPLOYMENT.md](DEPLOYMENT.md).
+Open http://localhost:3000. The seed command loads sample articles and synthetic courses and can be re-run. It does not overwrite existing records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. The app's own identity then needs access to the tables, as DEPLOYMENT.md shows. To put the app online, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Verify
 
@@ -71,9 +71,17 @@ An instructor edits a draft and submits it. A reviewer publishes it or returns i
 
 Lesson text is Markdown, including tables and highlighted code blocks. Raw HTML is shown as text, and images are not loaded.
 
+## Reading articles
+
+- An article's page is `/articles/<article>`, and each section has its own page below it. An article with one section is shown whole on its own page.
+- `/articles` lists and searches everything published. Search covers titles, summaries, section text, topics and authors. An article's search text is stored when it is published.
+- Topics are at `/topics/<topic>` and authors at `/authors/<handle>`. `/feed.xml` is an RSS feed of the 30 newest articles.
+- Signed-in readers can save articles. The Next button marks a section as read, and `/library` shows where they stopped. Progress survives an update to the article.
+- Reading time assumes 200 words a minute.
+
 ## Article content
 
-Articles are being built and will replace courses. Anyone signed in can write under **Write** (`/write`), after setting up a public profile. A published section is at `/articles/<article>/<section>`. Lists, search and the staff review page come later, so for now a new author's article waits in review.
+Anyone signed in with a verified email can write under **Write** (`/write`), after setting up a public profile. The staff review page comes later, so for now a new author's article waits in review.
 
 The editor saves about a second after typing stops. The saved text comes back as the preview, drawn by the same code readers get. If a save fails, the text stays in the page and the editor tries again. If the section was changed in another tab, it refuses to overwrite it.
 
@@ -96,19 +104,21 @@ Each course in the studio has a Reports page with learners, completion, lesson p
 
 | Entry point | Access | Data and policy |
 | --- | --- | --- |
-| `/`, `/courses` | Public | Public fields of published courses. Topics and totals follow the same rule. Filters are validated. |
+| `/`, `/articles`, `/topics/[slug]`, `/authors/[handle]`, `/feed.xml` | Public | Published articles and their authors' public profiles only. Filters are validated. |
+| `/library` and `src/articles/reader-actions.ts` | Signed in | Only the reader's own saved articles and progress. Limited to 60 changes a minute. |
+| `/courses` | Public | Public fields of published courses. Topics and totals follow the same rule. Filters are validated. |
 | `/courses/[slug]` | Public | Published details and outline. Drafts, archived courses and unknown slugs return 404. Signed-in users also see their own enrollment and wishlist state. |
 | `/courses/[slug]/lessons/[lessonId]` | Preview lessons are public; others need enrollment | `readLesson` decides. Learners read the version they enrolled in, in order, including after the course is archived. Content is loaded only after access is granted. |
 | `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
 | `/certificates`, `/certificates/[certificateId]/pdf` | Signed in | Only the user's own certificates, for finished courses. |
 | `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
 | `/write/*` and `src/articles/actions.ts` | Signed in, with a verified email | Only the person's own articles. Every write rechecks ownership and the article's state in its transaction. Others get 404. |
-| `/articles/[slug]/[section]` | Public | Published articles only. Drafts and removed articles return 404. |
+| `/articles/[slug]`, `/articles/[slug]/[section]` | Public | Published articles only. Drafts and removed articles return 404. Signed-in users also see their own progress. |
 | `/diagrams/[hash].svg`, `/images/[id]` | Public | The address can't be guessed. Each sends its own policy that blocks scripts. Images of a removed article return 404. |
 | `/api/articles/[articleId]/images` | The article's author | Same-origin uploads, 40 every ten minutes and 100 an article. The content is checked and redrawn. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
-| `/robots.txt`, `/sitemap.xml`, share images and icons | Public | Published courses only. |
+| `/robots.txt`, `/sitemap.xml`, share images and icons | Public | Published articles and courses only. |
 | `/api/health` | Public | Whether the app can reach its database, and nothing else. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
@@ -126,4 +136,4 @@ The production catalog sets a per-request Content Security Policy that permits i
 
 ## Artwork
 
-The site uses JetBrains Mono, self-hosted in `src/fonts` under the SIL Open Font License (`OFL.txt`). Course maps are drawn from each course's own modules, lessons and exam. The share images and icons are drawn in code. The development catalog content is synthetic.
+The site uses JetBrains Mono, self-hosted in `src/fonts` under the SIL Open Font License (`OFL.txt`). Article and course maps are drawn from their own contents. The share images and icons are drawn in code. The development articles and courses are samples.

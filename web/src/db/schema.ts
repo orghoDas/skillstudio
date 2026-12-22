@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, varchar,
-  type AnyPgColumn,
+  customType, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 export const levels = ["beginner", "intermediate", "advanced"] as const;
@@ -17,6 +17,8 @@ export const permissions = ["reviews_view", "reviews_decide", "people_view", "pe
 export const staffPermission = pgEnum("staff_permission", permissions);
 
 export const answerRelease = pgEnum("answer_release", ["after_finished", "after_submit", "never"]);
+
+const searchVector = customType<{ data: string }>({ dataType: () => "tsvector" });
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date());
@@ -361,7 +363,10 @@ export const articles = pgTable("articles", {
   removalReason: varchar("removal_reason", { length: 1000 }),
   // Where a removed article returns to, so restoring one its author had taken down doesn't publish it.
   removedFrom: articleStatus("removed_from"),
+  // Words of the published version, written when it goes live. Never holds anything from a draft.
+  search: searchVector(),
 }, (table) => [
+  index("articles_search_idx").using("gin", table.search),
   // Everything past the first draft has been published at least once.
   check("articles_published_version", sql`(${table.status} = 'draft') = (${table.publishedVersionId} is null)`),
   check("articles_publication_dates", sql`num_nulls(${table.publishedVersionId}, ${table.firstPublishedAt}, ${table.lastPublishedAt}) in (0, 3)`),
@@ -408,6 +413,8 @@ export const articleSections = pgTable("article_sections", {
   position: integer().notNull(),
   body: text().notNull().default(""),
   wordCount: integer("word_count").notNull().default(0),
+  codeCount: integer("code_count").notNull().default(0),
+  diagramCount: integer("diagram_count").notNull().default(0),
   // Goes up with each save, so an old tab can't overwrite newer work.
   revision: integer().notNull().default(1),
 }, (table) => [
@@ -440,3 +447,17 @@ export const articleImages = pgTable("article_images", {
   bytes: integer().notNull(),
   createdAt: createdAt(),
 }, (table) => [index("article_images_article_idx").on(table.articleId)]);
+
+export const savedArticles = pgTable("saved_articles", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  articleId: uuid("article_id").notNull().references(() => articles.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (table) => [primaryKey({ columns: [table.userId, table.articleId] }), index("saved_articles_article_idx").on(table.articleId)]);
+
+export const sectionReads = pgTable("section_reads", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  articleId: uuid("article_id").notNull().references(() => articles.id, { onDelete: "cascade" }),
+  // Not a section's ID, which changes with every version.
+  sectionKey: uuid("section_key").notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.userId, table.articleId, table.sectionKey] }), index("section_reads_article_idx").on(table.articleId)]);

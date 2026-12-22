@@ -23,13 +23,14 @@ export const imageId = (url: unknown) => typeof url === "string" ? url.match(ima
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 
-/** The diagrams and images in some Markdown, with the lines they start on. */
+/** The diagrams, images and code samples in some Markdown, with the lines the first two start on. */
 export function findMedia(body: string) {
   const root: Root = parser.parse(body);
   const diagrams: { source: string; alt?: string; line: number }[] = [];
   const images: { id?: string; alt: string; line: number }[] = [];
+  let code = 0;
   const line = (node: Code | Image) => node.position?.start.line ?? 1;
-  visit(root, "code", (node) => { if (isDiagram(node.lang)) diagrams.push({ source: node.value, alt: codeMeta(node.meta).alt, line: line(node) }); });
+  visit(root, "code", (node) => { if (!isDiagram(node.lang)) code += 1; else diagrams.push({ source: node.value, alt: codeMeta(node.meta).alt, line: line(node) }); });
   visit(root, "image", (node) => { images.push({ id: imageId(node.url), alt: node.alt?.trim() ?? "", line: line(node) }); });
-  return { diagrams, images };
+  return { diagrams, images, code };
 }

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> **Changing direction (owner, 2026-12-22).** SkillStudio is becoming an article platform: developers and researchers teach a topic in an article made of sections, with diagrams, code and math. Reading is open to everyone. Staff review an author's first article, and after that they publish directly. The new main message is "Deep dives, one section at a time." Courses, quizzes, exams and certificates will be removed. The rest of this page describes the course app until then, and the look and accessibility rules carry over.
+> **Changing direction (owner, 2026-12-22).** SkillStudio is becoming an article platform: developers and researchers teach a topic in an article made of sections, with diagrams, code and math. Reading is open to everyone. Staff review an author's first article, and after that they publish directly. The new main message is "Deep dives, one section at a time." The home page, menu and reading pages are already about articles (Phase 4). Courses, quizzes, exams and certificates will be removed. The rest of this page describes the course app until then, and the look and accessibility rules carry over.
 
 ## Platform
 

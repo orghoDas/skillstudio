@@ -147,7 +147,8 @@ export async function updateSection(userId: string, articleId: string, sectionId
     const { sections, section } = await ownSection(tx, version.id, sectionId);
     if (section.revision !== revision) return refuse("This section was changed in another tab. Copy your text, then reload the page.");
     const slug = title === section.title ? section.slug : sectionSlug(title, sections.filter((row) => row.id !== sectionId).map((row) => row.slug));
-    await tx.update(articleSections).set({ title, slug, body, wordCount: countWords(body), revision: revision + 1 }).where(eq(articleSections.id, sectionId));
+    const media = findMedia(body);
+    await tx.update(articleSections).set({ title, slug, body, wordCount: countWords(body), codeCount: media.code, diagramCount: media.diagrams.length, revision: revision + 1 }).where(eq(articleSections.id, sectionId));
     return revision + 1;
   });
 }
@@ -209,7 +210,14 @@ export const problemText = ({ message, section, line }: Problem) => section ? `â
 
 const goLive = async (tx: Transaction, article: typeof articles.$inferSelect, versionId: string, now: Date) => {
   await tx.update(articles).set({ status: "published", publishedVersionId: versionId, firstPublishedAt: article.firstPublishedAt ?? now, lastPublishedAt: now }).where(eq(articles.id, article.id));
-  for (const { body } of await sectionsOf(tx, versionId)) await keepDiagrams(tx, findMedia(body).diagrams.map((item) => item.source));
+  const sections = await sectionsOf(tx, versionId);
+  const [version] = await tx.select().from(articleVersions).where(eq(articleVersions.id, versionId));
+  // PostgreSQL limits how much one row can index, so only the start of a very long article's text counts.
+  const text = sections.map((section) => section.body).join("\n").slice(0, 200_000);
+  await tx.update(articles).set({
+    search: sql`setweight(to_tsvector('english', ${version.title}), 'A') || setweight(to_tsvector('english', ${[version.summary, ...sections.map((section) => section.title)].join("\n")}), 'B') || setweight(to_tsvector('english', ${text}), 'C')`,
+  }).where(eq(articles.id, article.id));
+  for (const { body } of sections) await keepDiagrams(tx, findMedia(body).diagrams.map((item) => item.source));
 };
 
 /** Trusted authors go live at once. Everyone else's article goes to review. */
@@ -255,7 +263,7 @@ export async function startUpdate(userId: string, articleId: string) {
     const { title, summary, topicId } = source;
     const [draft] = await tx.insert(articleVersions).values({ articleId, number: (last ?? 0) + 1, title, summary, topicId }).returning({ id: articleVersions.id });
     const sections = await sectionsOf(tx, source.id);
-    await tx.insert(articleSections).values(sections.map(({ key, slug, title, position, body, wordCount }) => ({ versionId: draft.id, key, slug, title, position, body, wordCount })));
+    await tx.insert(articleSections).values(sections.map(({ id: _, revision: __, ...section }) => ({ ...section, versionId: draft.id })));
   });
 }
 

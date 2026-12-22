@@ -64,12 +64,12 @@ test("a new person writes and submits an article with only the keyboard", async 
   await press("button", "Save and start writing");
 
   await expect(page.getByRole("heading", { level: 1, name: "New article" })).toBeVisible();
-  await type("Title", "System design from scratch");
+  await type("Title", "Scaling a small web app");
   await press("button", "Create draft");
-  await expect(page.getByRole("heading", { level: 1, name: "System design from scratch" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Scaling a small web app" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit for review" })).toBeDisabled();
 
-  for (const [index, title] of ["The problem", "Caching", "Queues"].entries()) {
+  for (const [index, title] of ["The problem", "Answer from memory", "Queues"].entries()) {
     await type("New section", title);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
@@ -88,7 +88,7 @@ test("a new person writes and submits an article with only the keyboard", async 
       await expect(page.locator(".preview-panel .code-line")).toHaveText("queue.push(job);");
     }
     await isSaved(page);
-    await press("link", "System design from scratch");
+    await press("link", "Scaling a small web app");
     await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   }
 
@@ -97,7 +97,7 @@ test("a new person writes and submits an article with only the keyboard", async 
   await expect(page.getByText("Details saved")).toBeVisible();
   await press("button", "Submit for review");
   await expect(page.getByRole("heading", { name: "In review" })).toBeVisible();
-  await press("link", "Caching");
+  await press("link", "Answer from memory");
   await expect(page.getByRole("img", { name: "The cache answers first" })).toBeVisible();
   await expect(editor(page)).toHaveCount(0);
   expect(problems).toEqual([]);

@@ -57,21 +57,21 @@ test("a learner can sign up, study and pass a quiz with only the keyboard", asyn
   await expect(page.getByRole("heading", { name: "You passed" })).toBeVisible();
 });
 
-test("the frame marks the open page, jumps by keyboard, and keeps opened courses as tabs", async ({ page }) => {
-  await page.goto("/courses/interface-systems");
-  await expect(page.getByRole("navigation", { name: "Courses by topic" }).getByRole("link", { name: "Interface Systems" })).toHaveAttribute("aria-current", "page");
+test("the frame marks the open page, jumps by keyboard, and keeps opened articles as tabs", async ({ page }) => {
+  await page.goto("/articles/reading-a-query-plan");
+  await expect(page.getByRole("navigation", { name: "Articles by topic" }).getByRole("link", { name: "Reading a PostgreSQL query plan" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("ControlOrMeta+k");
-  const box = page.getByRole("combobox", { name: "Page or course" });
+  const box = page.getByRole("combobox", { name: "Page or article" });
   await expect(box).toBeFocused();
-  await box.fill("linux");
-  await expect(page.getByRole("option", { selected: true })).toContainText("Linux Fundamentals");
+  await box.fill("flex item");
+  await expect(page.getByRole("option", { selected: true })).toContainText("Why a flex item");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Linux Fundamentals/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Why a flex item/);
   const tabs = page.getByRole("navigation", { name: "Open pages" });
-  await expect(tabs.getByRole("link", { name: "Linux Fundamentals" })).toHaveAttribute("aria-current", "page");
-  await tabs.getByRole("link", { name: "Interface Systems" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Interface Systems/);
-  await tabs.getByRole("button", { name: "Close Linux Fundamentals" }).click();
+  await expect(tabs.getByRole("link", { name: "Why a flex item" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Reading a PostgreSQL" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Reading a PostgreSQL/);
+  await tabs.getByRole("button", { name: "Close Why a flex item" }).click();
   await expect(tabs.getByRole("listitem")).toHaveCount(1);
 });
 
@@ -96,9 +96,13 @@ test("search engines and shared links get what they need", async ({ request }) =
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("http://127.0.0.1:3100/courses/interface-systems");
   expect(sitemap).not.toContain("unpublished-instructor-workshop");
-  const page = await (await request.get("/courses/interface-systems")).text();
+  for (const path of ["/articles/system-design-from-scratch", "/articles/system-design-from-scratch/add-a-cache", "/topics/system-design", "/authors/sample-author"]) expect(sitemap).toContain(`http://127.0.0.1:3100${path}<`);
+  const feed = await request.get("/feed.xml");
+  expect(feed.headers()["content-type"]).toContain("application/rss+xml");
+  expect(await feed.text()).toMatch(/^<\?xml .*<item>/s);
+  const page = await (await request.get("/articles/system-design-from-scratch")).text();
   const image = page.match(/property="og:image" content="([^"]+)"/)![1];
   const picture = await request.get(image);
   expect(picture.headers()["content-type"]).toBe("image/png");
-  expect((await request.get("/courses/unpublished-instructor-workshop/opengraph-image")).status()).toBe(404);
+  expect((await request.get("/articles/no-such-article/opengraph-image")).status()).toBe(404);
 });

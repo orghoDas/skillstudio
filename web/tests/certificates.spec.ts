@@ -31,8 +31,7 @@ test("a learner gets a certificate, downloads it, and anyone can verify it", asy
 
   const guest = await (await browser.newContext({ extraHTTPHeaders, viewport: { width: 320, height: 720 } })).newPage();
   expect((await guest.request.get(pdf, { maxRedirects: 0 })).status()).toBe(307);
-  await guest.goto("/");
-  await guest.getByRole("link", { name: "Verify a certificate" }).click();
+  await guest.goto("/verify");
   await guest.getByLabel("Certificate code").fill("nope");
   await guest.getByRole("button", { name: "Verify" }).click();
   await expect(guest.getByText("Codes have 16 letters and numbers.")).toBeVisible();

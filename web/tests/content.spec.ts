@@ -83,7 +83,7 @@ test("an article with every kind of content reads well and nothing is blocked", 
 
   const [{ id: version }] = await sql`insert into article_versions (article_id, number, topic_id, title, state)
     select ${article}, 1, id, 'Caching', 'published' from topics where slug = 'databases' returning id`;
-  await sql`insert into article_sections (version_id, slug, title, position, body) values (${version}, 'reads', 'Reads', 1, ${body(image)})`;
+  await sql`insert into article_sections (version_id, slug, title, position, body) values (${version}, 'reads', 'Reads', 1, ${body(image)}), (${version}, 'writes', 'Writes', 2, 'Text')`;
   await sql`update articles set status = 'published', published_version_id = ${version}, first_published_at = now(), last_published_at = now() where id = ${article}`;
 
   // Reading, as a guest would

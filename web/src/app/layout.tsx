@@ -18,12 +18,12 @@ const codeExtended = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
 });
 
-const description = "Free courses for people who work in tech. Learn development, design, data and infrastructure, and earn a certificate anyone can verify.";
+const description = "Deep dives by developers and researchers, one section at a time, with diagrams and code. Free to read, open to write.";
 
 export function generateMetadata(): Metadata {
   return {
     metadataBase: process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL) : undefined,
-    title: { default: "SkillStudio: learn by building", template: "%s | SkillStudio" },
+    title: { default: "SkillStudio: deep dives, one section at a time", template: "%s | SkillStudio" },
     description,
     openGraph: { siteName: "SkillStudio", type: "website", locale: "en" },
     twitter: { card: "summary_large_image" },
