@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797948628281,
+      "tag": "0000_sleepy_warstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797949548648,
+      "tag": "0001_remove_course_price",
+      "breakpoints": true
+    }
+  ]
+}
