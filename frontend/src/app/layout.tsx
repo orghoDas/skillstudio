@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { ArrowUpRight, Terminal } from "lucide-react";
+import { SiteNav } from "@/components/site-nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,11 +20,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <div className="shell header-inner">
             <Link href="/" className="brand" aria-label="SkillStudio home">
               <span className="brand-mark"><Terminal size={18} aria-hidden /></span>
-              SkillStudio
+              <span className="brand-name">SkillStudio</span>
             </Link>
-            <nav aria-label="Main navigation">
-              <Link href="/courses" className="nav-link">Course catalog <ArrowUpRight size={15} aria-hidden /></Link>
-            </nav>
+            <SiteNav />
           </div>
         </header>
         <main id="main" tabIndex={-1}>{children}</main>

@@ -4,8 +4,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ArrowLeft, Clock3, Layers3 } from "lucide-react";
 import { catalogHref, formatDuration, formatLevel, parseFilters } from "@/catalog/filters";
+import { withNext } from "@/auth/paths";
+import { currentUser } from "@/auth/session";
 import { getPublicCourse } from "@/catalog/public-catalog";
 import { CourseArtwork } from "@/components/course-card";
+import { EnrollForm, WishlistForm } from "@/components/learning-forms";
+import { courseState } from "@/learning/service";
 
 export const dynamic = "force-dynamic";
 const loadCourse = cache(getPublicCourse);
@@ -19,6 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CourseDetail({ params }: Props) {
   const course = await loadCourse((await params).slug);
   if (!course) notFound();
+  const user = await currentUser();
+  const state = user ? await courseState(user.id, course.slug) : null;
 
   return (
     <div className="shell detail-page">
@@ -31,6 +37,11 @@ export default async function CourseDetail({ params }: Props) {
             <Link href={catalogHref(parseFilters({ category: course.categorySlug }))}>{course.categoryName}</Link>
             <span><Layers3 size={16} aria-hidden /> {formatLevel(course.level)}</span>
             <span><Clock3 size={16} aria-hidden /> {formatDuration(course.durationMinutes)}</span>
+          </div>
+          <div className="button-row">
+            {!state ? <Link className="primary-button" href={withNext("/sign-in", `/courses/${course.slug}`)}>Sign in to enroll</Link>
+              : state.enrollment ? <a className="primary-button" href={`/learn/${course.slug}`}>{state.enrollment === "completed" ? "Review course" : "Continue learning"}</a>
+              : <><EnrollForm slug={course.slug} /><WishlistForm slug={course.slug} saved={state.wishlisted} /></>}
           </div>
         </div>
         <CourseArtwork artwork={course.artwork} />
@@ -45,7 +56,7 @@ export default async function CourseDetail({ params }: Props) {
           <details key={module.id} open={index === 0}>
             <summary>{module.title}<span>{module.lessons.length} {module.lessons.length === 1 ? "lesson" : "lessons"}</span></summary>
             <ul>
-              {module.lessons.map((lesson) => <li key={lesson.id}>{lesson.title}<span>{formatDuration(lesson.durationMinutes)}</span></li>)}
+              {module.lessons.map((lesson) => <li key={lesson.id}>{lesson.isPreview ? <Link href={`/courses/${course.slug}/lessons/${lesson.id}`}>{lesson.title} <small>Preview</small></Link> : lesson.title}<span>{formatDuration(lesson.durationMinutes)}</span></li>)}
             </ul>
           </details>
         )) : <p>The curriculum is currently empty.</p>}

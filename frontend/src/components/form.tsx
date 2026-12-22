@@ -1,0 +1,51 @@
+"use client";
+
+import { useFormStatus } from "react-dom";
+
+export function SubmitButton({ children, pending, disabled, label, className = "primary-button" }: {
+  children: React.ReactNode; pending?: boolean; disabled?: boolean; label?: string; className?: string;
+}) {
+  const status = useFormStatus();
+  const busy = pending ?? status.pending;
+  return <button type="submit" className={className} disabled={busy || disabled} aria-busy={busy} aria-label={label}>{busy ? "Please wait…" : children}</button>;
+}
+
+export function FormMessage({ error, ok }: { error?: string; ok?: string }) {
+  return (
+    <div aria-live="polite">
+      {error ? <p className="form-message form-message--error">{error}</p> : ok ? <p className="form-message">{ok}</p> : null}
+    </div>
+  );
+}
+
+export function Field({ label, hint, ...input }: { label: string; hint?: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = `field-${input.name}`;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
+      {hint && <p id={`${id}-hint`} className="hint">{hint}</p>}
+    </div>
+  );
+}
+
+export function TextArea({ label, hint, ...area }: { label: string; hint?: string; name: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = `field-${area.name}`;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <textarea id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...area} />
+      {hint && <p id={`${id}-hint`} className="hint">{hint}</p>}
+    </div>
+  );
+}
+
+export function Select({ label, options, ...select }: { label: string; name: string; options: readonly (readonly [string, string])[] } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = `field-${select.name}`;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} {...select}>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select>
+    </div>
+  );
+}

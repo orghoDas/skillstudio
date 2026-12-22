@@ -2,19 +2,20 @@ import "server-only";
 
 import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { database } from "@/db/client";
-import { categories, courseModules, courses, lessons } from "@/db/schema";
+import { categories, courseModules, courses, courseVersions, lessons } from "@/db/schema";
 import type { CatalogFilters } from "./filters";
 
 const publicCourse = eq(courses.status, "published");
+const publishedVersion = eq(courseVersions.id, courses.publishedVersionId);
 const pageSize = 6;
 
 const publicFields = {
   slug: courses.slug,
-  title: courses.title,
-  summary: courses.summary,
-  level: courses.level,
-  artwork: courses.artwork,
-  durationMinutes: courses.durationMinutes,
+  title: courseVersions.title,
+  summary: courseVersions.summary,
+  level: courseVersions.level,
+  artwork: courseVersions.artwork,
+  durationMinutes: courseVersions.durationMinutes,
   categoryName: categories.name,
 };
 
@@ -24,27 +25,27 @@ export async function listCatalog(filters: CatalogFilters) {
   if (filters.query) {
     const pattern = `%${filters.query.replace(/[\\%_]/g, "\\$&")}%`;
     conditions.push(or(
-      ilike(courses.title, pattern),
-      ilike(courses.summary, pattern),
+      ilike(courseVersions.title, pattern),
+      ilike(courseVersions.summary, pattern),
       ilike(categories.name, pattern),
     ));
   }
   if (filters.category) conditions.push(eq(categories.slug, filters.category));
-  if (filters.level) conditions.push(eq(courses.level, filters.level));
+  if (filters.level) conditions.push(eq(courseVersions.level, filters.level));
 
   const order = {
     "": desc(courses.publishedAt),
-    shortest: asc(courses.durationMinutes),
+    shortest: asc(courseVersions.durationMinutes),
   }[filters.sort];
   const where = and(...conditions);
 
   return db.transaction(async (tx) => {
     const [{ total }] = await tx.select({ total: count() })
-      .from(courses).innerJoin(categories, eq(categories.id, courses.categoryId)).where(where);
+      .from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId)).where(where);
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(filters.page, pageCount);
     const items = await tx.select(publicFields)
-      .from(courses).innerJoin(categories, eq(categories.id, courses.categoryId))
+      .from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId))
       .where(where).orderBy(order, asc(courses.slug)).limit(pageSize).offset((page - 1) * pageSize);
     const topics = await tx.selectDistinct({ slug: categories.slug, name: categories.name })
       .from(categories).innerJoin(courses, eq(courses.categoryId, categories.id))
@@ -60,10 +61,10 @@ export async function getPublicCourse(slug: string) {
   return db.transaction(async (tx) => {
     const [course] = await tx.select({
       ...publicFields,
-      id: courses.id,
-      description: courses.description,
+      versionId: courseVersions.id,
+      description: courseVersions.description,
       categorySlug: categories.slug,
-    }).from(courses).innerJoin(categories, eq(categories.id, courses.categoryId))
+    }).from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId))
       .where(and(publicCourse, eq(courses.slug, slug))).limit(1);
     if (!course) return null;
 
@@ -73,19 +74,20 @@ export async function getPublicCourse(slug: string) {
       lessonId: lessons.id,
       lessonTitle: lessons.title,
       durationMinutes: lessons.durationMinutes,
+      isPreview: lessons.isPreview,
     }).from(courseModules).leftJoin(lessons, eq(lessons.moduleId, courseModules.id))
-      .where(eq(courseModules.courseId, course.id)).orderBy(asc(courseModules.position), asc(lessons.position));
+      .where(eq(courseModules.versionId, course.versionId)).orderBy(asc(courseModules.position), asc(lessons.position));
 
-    const modules = new Map<string, { id: string; title: string; lessons: { id: string; title: string; durationMinutes: number }[] }>();
+    const modules = new Map<string, { id: string; title: string; lessons: { id: string; title: string; durationMinutes: number; isPreview: boolean }[] }>();
     for (const row of rows) {
       const module = modules.get(row.moduleId) ?? { id: row.moduleId, title: row.moduleTitle, lessons: [] };
       if (row.lessonId && row.lessonTitle !== null && row.durationMinutes !== null) {
-        module.lessons.push({ id: row.lessonId, title: row.lessonTitle, durationMinutes: row.durationMinutes });
+        module.lessons.push({ id: row.lessonId, title: row.lessonTitle, durationMinutes: row.durationMinutes, isPreview: row.isPreview === true });
       }
       modules.set(row.moduleId, module);
     }
 
-    const { id, ...details } = course;
+    const { versionId, ...details } = course;
     return { ...details, modules: [...modules.values()] };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

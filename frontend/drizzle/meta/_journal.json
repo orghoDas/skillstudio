@@ -15,6 +15,27 @@
       "when": 1797949548648,
       "tag": "0001_remove_course_price",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797949962374,
+      "tag": "0002_accounts_versions_learning",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797949962788,
+      "tag": "0003_drop_unversioned_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797950528726,
+      "tag": "0004_staff_and_authoring",
+      "breakpoints": true
     }
   ]
 }

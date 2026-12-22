@@ -2,7 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { categories, courseModules, courses, lessons } from "../src/db/schema";
+import { categories, courseModules, courses, courseVersions, lessons } from "../src/db/schema";
 
 const topics = [
   ["development", "Development"],
@@ -81,8 +81,8 @@ const examples = [
     description: "Archived workshop details.", modules: [],
   },
 ] satisfies Array<{
-  slug: string; title: string; topic: typeof topics[number][0]; artwork: typeof courses.$inferInsert.artwork;
-  level: typeof courses.$inferInsert.level; durationMinutes: number;
+  slug: string; title: string; topic: typeof topics[number][0]; artwork: typeof courseVersions.$inferInsert.artwork;
+  level: typeof courseVersions.$inferInsert.level; durationMinutes: number;
   summary: string; description: string; status?: "draft" | "archived"; modules: [string, string, string][];
 }>;
 
@@ -104,25 +104,38 @@ async function seed() {
       }
 
       for (const [i, example] of examples.entries()) {
-        const { modules, topic, status = "published", ...fields } = example;
+        const { slug, modules, topic, status = "published", ...content } = example;
         const categoryId = topicIds.get(topic);
         if (!categoryId) throw new Error(`Missing seed category ${topic}`);
         const [course] = await tx.insert(courses).values({
-          ...fields, categoryId, status,
-          publishedAt: status === "draft" ? null : new Date(Date.UTC(2026, 0, 31 - i)),
+          slug, categoryId,
         }).onConflictDoNothing().returning({ id: courses.id });
         if (!course) continue;
+        const [version] = await tx.insert(courseVersions).values({ ...content, courseId: course.id, number: 1, state: status === "draft" ? "draft" : "published" })
+          .returning({ id: courseVersions.id });
 
         for (const [position, [title, first, second]] of modules.entries()) {
           const [module] = await tx.insert(courseModules).values({
-            courseId: course.id, title, position: position + 1,
+            versionId: version.id, title, position: position + 1,
           }).returning({ id: courseModules.id });
           await tx.insert(lessons).values([first, second].map((lessonTitle, index) => ({
             moduleId: module.id, title: lessonTitle, position: index + 1,
             durationMinutes: Math.floor(example.durationMinutes / (modules.length * 2))
               + (position * 2 + index < example.durationMinutes % (modules.length * 2) ? 1 : 0),
-            body: "Private lesson content fixture.",
+            // The first lesson of each course is open to guests. The second is a video.
+            isPreview: position === 0 && index === 0,
+            ...(position === 0 && index === 1
+              ? { kind: "video" as const, videoUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+              : { kind: "article" as const }),
+            body: position === 0 && index === 0
+              ? `Welcome to ${example.title}.\n\nThis sample lesson is open to everyone. Enroll to unlock the rest of the course and keep your place.`
+              : `Private lesson content fixture.\n\n${lessonTitle} is a sample lesson for local development.`,
           })));
+        }
+        if (status !== "draft") {
+          await tx.update(courses).set({
+            status, publishedVersionId: version.id, publishedAt: new Date(Date.UTC(2026, 0, 31 - i)),
+          }).where(eq(courses.id, course.id));
         }
       }
     });
