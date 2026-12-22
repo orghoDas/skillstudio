@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T16:52:48Z",
+  "title": "Design System: SkillStudio",
+  "extensions": {
+    "colorMeta": {
+      "white": {
+        "role": "primary",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "white-pressed": {
+        "role": "primary",
+        "displayName": "Pressed White",
+        "canonical": "#cfcfcf",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "black": {
+        "role": "neutral",
+        "displayName": "Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#0b0b0b",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#1a1a1a",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#2c2c2c",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#767676",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#a6a6a6",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#e8e8e8",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0b",
+          "#1a1a1a",
+          "#2c2c2c",
+          "#767676",
+          "#a6a6a6",
+          "#e8e8e8",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The home headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Main sections on the home and course pages."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The interface."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Lesson text, at most 68ch wide."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, buttons and table headings."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "The --ease token, for chevrons, checkboxes and unrolling panels."
+      },
+      {
+        "name": "print",
+        "value": ".38s steps(24) backwards",
+        "purpose": "Home course source, one line at a time, each .06s after the last. Off under reduced motion."
+      },
+      {
+        "name": "blink",
+        "value": "1.1s steps(1) 4",
+        "purpose": "Home headline cursor: four blinks, then rests. Off under reduced motion."
+      },
+      {
+        "name": "unroll",
+        "value": ".7s cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "White result panels and certificates, once. Off under reduced motion."
+      },
+      {
+        "name": "pulse",
+        "value": "1.4s ease-in-out infinite alternate",
+        "purpose": "Loading placeholders. Off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "minimap",
+        "value": "84em"
+      },
+      {
+        "name": "frame",
+        "value": "68em"
+      },
+      {
+        "name": "gutter",
+        "value": "48em"
+      },
+      {
+        "name": "phone",
+        "value": "30em"
+      },
+      {
+        "name": "container-stack",
+        "value": "17rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action on a page or panel.",
+      "html": "<button class=\"ds-btn-primary\">Continue learning</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.15rem; border-radius: 0; font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; font-weight: 700; cursor: pointer; background: var(--white); color: #000; border: 1px solid var(--white); } .ds-btn-primary:hover { background: #cfcfcf; border-color: #cfcfcf; } .ds-btn-primary:active { translate: 0 1px; } .ds-btn-primary:disabled { opacity: .55; cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Any other action.",
+      "html": "<button class=\"ds-btn-secondary\">All attempts</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.15rem; border-radius: 0; font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--white); border: 1px solid var(--edge); } .ds-btn-secondary:hover { background: var(--raised); border-color: var(--white); } .ds-btn-secondary:active { translate: 0 1px; } .ds-btn-secondary:disabled { opacity: .55; cursor: not-allowed; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Deleting, revoking, deactivating or resetting. Asks for confirmation.",
+      "html": "<button class=\"ds-btn-danger\">Delete lesson</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem 1.15rem; border-radius: 0; font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--white); border: 1px dashed var(--white); } .ds-btn-danger:hover { background: var(--white); color: #000; border-style: solid; } .ds-btn-danger:active { translate: 0 1px; } .ds-btn-danger:disabled { opacity: .55; cursor: not-allowed; } .ds-btn-danger:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A labelled form field with a hint.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-title\">Title</label><input id=\"ds-title\" value=\"Interface Systems\"><p>Shown in the catalog.</p></div>",
+      "css": ".ds-field { display: grid; gap: .4rem; padding: 1rem; background: var(--bg); font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-field label { color: var(--white); font-weight: 700; } .ds-field p { margin: 0; color: var(--muted); } .ds-field input { width: 100%; box-sizing: border-box; min-height: 2.75rem; padding: .55rem .8rem; border: 1px solid var(--edge); border-radius: 0; background: var(--panel); color: var(--white); font: inherit; font-size: 1rem; } .ds-field input:hover { border-color: var(--white); } .ds-field input:focus-visible { outline: 2px solid var(--white); outline-offset: 0; }"
+    },
+    {
+      "name": "Course Search",
+      "kind": "input",
+      "description": "The large search on the home and catalog pages.",
+      "html": "<form class=\"ds-search\"><input type=\"search\" aria-label=\"Search courses\" placeholder=\"Search by name or topic\"><button type=\"button\">Find a course</button></form>",
+      "css": ".ds-search { display: flex; align-items: stretch; max-width: 47rem; min-height: 4rem; border: 2px solid var(--edge); background: var(--bg); font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-search:focus-within { border-color: var(--white); outline: 2px solid var(--white); outline-offset: 2px; } .ds-search input { flex: 1; min-width: 0; padding: .5rem 1rem; border: 0; outline: none; background: none; color: var(--white); font: inherit; font-size: 1.125rem; } .ds-search input::placeholder { color: var(--muted); opacity: 1; } .ds-search button { flex: none; padding: .5rem 1.6rem; border: 0; border-radius: 0; background: var(--white); color: #000; font: inherit; font-size: 1.0625rem; font-weight: 700; cursor: pointer; } .ds-search button:hover { background: #cfcfcf; } .ds-search button:focus-visible { outline: 2px solid #000; outline-offset: -6px; }"
+    },
+    {
+      "name": "File Tree",
+      "kind": "nav",
+      "refersTo": "tree-item",
+      "description": "Courses by topic. The current page is filled white.",
+      "html": "<nav class=\"ds-tree\" aria-label=\"Courses\"><details open><summary><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg> Design</summary><a href=\"#\" aria-current=\"page\">Interface Systems</a><a href=\"#\">Accessible UI Patterns</a></details></nav>",
+      "css": ".ds-tree { max-width: 17rem; padding: 1rem 0; background: var(--panel); font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-tree summary, .ds-tree a { display: flex; align-items: center; gap: .55rem; box-sizing: border-box; min-height: 2rem; padding: .25rem 1.25rem; color: var(--muted); line-height: 1.35; text-decoration: none; } .ds-tree summary { list-style: none; color: var(--text); cursor: pointer; } .ds-tree summary::-webkit-details-marker { display: none; } .ds-tree svg { flex: none; transition: rotate .18s var(--ease); } .ds-tree details[open] svg { rotate: 90deg; } .ds-tree a { padding-left: 2.6rem; } .ds-tree :is(a, summary):hover { background: var(--raised); color: var(--white); } .ds-tree a[aria-current] { background: var(--white); color: #000; font-weight: 700; } .ds-tree :is(a, summary):focus-visible { outline: 2px solid var(--white); outline-offset: -3px; } .ds-tree a[aria-current]:focus-visible { outline-color: #000; }"
+    },
+    {
+      "name": "Course Row",
+      "kind": "custom",
+      "description": "One course in a list. The whole row is the link target.",
+      "html": "<article class=\"ds-row\"><svg class=\"ds-map\" viewBox=\"0 0 160 76\" aria-hidden=\"true\"><rect class=\"ds-module\" x=\"0\" y=\"2\" width=\"58\" height=\"4\"/><rect class=\"ds-lesson\" x=\"12.5\" y=\"12.5\" width=\"118\" height=\"4\"/><rect class=\"ds-lesson\" x=\"12.5\" y=\"22.5\" width=\"90\" height=\"4\"/><rect class=\"ds-module\" x=\"0\" y=\"36\" width=\"70\" height=\"4\"/><rect class=\"ds-lesson\" x=\"12.5\" y=\"46.5\" width=\"104\" height=\"4\"/><rect class=\"ds-open\" x=\"122.5\" y=\"45.5\" width=\"6\" height=\"6\"/><rect class=\"ds-module\" x=\".5\" y=\"60.5\" width=\"159\" height=\"5\"/></svg><div><h3><a href=\"#\">Interface Systems</a></h3><p>Create components that stay consistent as your product grows.</p><p class=\"ds-muted\">2 modules, 3 lessons, 1 quiz and a final exam</p></div></article>",
+      "css": ".ds-row { position: relative; display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.75rem; align-items: start; padding: 1.4rem 1rem; border-block: 1px solid var(--line); background: var(--bg); color: var(--text); font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-row h3 { margin: 0; font-size: 1.1875rem; line-height: 1.25; letter-spacing: -.02em; } .ds-row a { color: var(--white); text-decoration: none; } .ds-row a::after { content: ''; position: absolute; inset: 0; } .ds-row p { margin: .4rem 0 0; max-width: 62ch; } .ds-row .ds-muted { color: var(--muted); } .ds-row:hover { background: var(--raised); } .ds-row:hover a { text-decoration: underline; text-underline-offset: .3em; } .ds-row a:focus-visible { outline: none; } .ds-row:has(a:focus-visible) { outline: 2px solid var(--white); outline-offset: -2px; } .ds-map { display: block; width: 100%; height: auto; max-height: 14rem; } .ds-module { fill: var(--white); } .ds-lesson { fill: #7d7d7d; } .ds-done { fill: var(--white); stroke: var(--white); } .ds-open { fill: none; stroke: #8a8a8a; }"
+    },
+    {
+      "name": "Course Map With Progress",
+      "kind": "custom",
+      "description": "Finished lessons are solid. The exam bar stays outlined until the learner passes.",
+      "html": "<div class=\"ds-map-box\"><svg class=\"ds-map\" viewBox=\"0 0 160 76\" aria-hidden=\"true\"><rect class=\"ds-module\" x=\"0\" y=\"2\" width=\"58\" height=\"4\"/><rect class=\"ds-done\" x=\"12.5\" y=\"12.5\" width=\"118\" height=\"4\"/><rect class=\"ds-open\" x=\"12.5\" y=\"22.5\" width=\"90\" height=\"4\"/><rect class=\"ds-module\" x=\"0\" y=\"36\" width=\"70\" height=\"4\"/><rect class=\"ds-open\" x=\"12.5\" y=\"46.5\" width=\"104\" height=\"4\"/><rect class=\"ds-open\" x=\"122.5\" y=\"45.5\" width=\"6\" height=\"6\"/><rect class=\"ds-open\" x=\".5\" y=\"60.5\" width=\"159\" height=\"5\"/></svg></div>",
+      "css": ".ds-map-box { max-width: 15rem; padding: 1rem; background: var(--bg); } .ds-map { display: block; width: 100%; height: auto; max-height: 14rem; } .ds-module { fill: var(--white); } .ds-lesson { fill: #7d7d7d; } .ds-done { fill: var(--white); stroke: var(--white); } .ds-open { fill: none; stroke: #8a8a8a; }"
+    },
+    {
+      "name": "Answer Choice",
+      "kind": "custom",
+      "description": "A quiz answer. The chosen one is filled white.",
+      "html": "<div class=\"ds-choices\"><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-answer\" checked><span>When the same need appears in several places</span></label><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-answer\"><span>Whenever a page looks different</span></label></div>",
+      "css": ".ds-choices { display: grid; gap: .5rem; padding: 1rem; background: var(--bg); color: var(--text); font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-choice { display: flex; align-items: center; gap: .9rem; box-sizing: border-box; min-height: 3rem; padding: .65rem 1rem; border: 1px solid var(--edge); cursor: pointer; } .ds-choice:hover { border-color: var(--white); background: var(--raised); } .ds-choice:has(input:checked) { border-color: var(--white); background: var(--white); color: #000; font-weight: 700; } .ds-choice input { appearance: none; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 1.25rem; height: 1.25rem; margin: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--bg); } .ds-choice input::before { content: ''; width: .7rem; height: .7rem; border-radius: 50%; background: #000; scale: 0; transition: scale .15s var(--ease); } .ds-choice input:checked { border-color: #000; background: var(--white); } .ds-choice input:checked::before { scale: 1; } .ds-choice input:focus-visible { outline: none; } .ds-choice:has(input:focus-visible) { outline: 2px solid var(--white); outline-offset: 3px; }"
+    },
+    {
+      "name": "Certificate",
+      "kind": "card",
+      "refersTo": "certificate",
+      "description": "The white paper sheet.",
+      "html": "<div class=\"ds-paper\"><p class=\"ds-issuer\">SkillStudio certificate</p><p class=\"ds-name\">Sample Learner</p><p>finished the course</p><h3>Interface Systems</h3><dl><div><dt>Finished</dt><dd>22 December 2026</dd></div></dl></div>",
+      "css": ".ds-paper { display: grid; gap: .3rem; align-content: start; box-sizing: border-box; max-width: 29rem; min-height: 19rem; padding: 1.75rem; background: var(--white); color: #000; font-family: var(--code, 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace); font-size: .9375rem; line-height: 1.6; } .ds-paper :is(p, h3, dd) { margin: 0; } .ds-paper .ds-issuer { margin-bottom: 1.6rem; font-weight: 800; } .ds-paper .ds-name { font-size: 1.75rem; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; } .ds-paper h3 { font-size: 1.25rem; line-height: 1.25; } .ds-paper dl { align-self: end; margin: 1.6rem 0 0; padding-top: 1rem; border-top: 1px solid #000; } .ds-paper dl > div { display: flex; gap: 1rem; } .ds-paper dt { width: 9ch; } .ds-paper dd { font-weight: 700; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Code Editor",
+    "overview": "SkillStudio is a code editor whose files are courses. You browse a file tree, open a course as a tab, and read its real contents as source. The frame stays still and one document scrolls inside it.\n\nThe look is one code typeface in black, white and grey. With no color to lean on, state is carried by white fill, weight, borders, icons and words. The site is dark only.\n\nThe audience is everyone who works in tech, not only programmers. The main message is \"Learn by building.\" Lessons are articles, videos and quizzes, and there are no coding exercises, so the editor look must never turn into a claim that people write code here.\n\nAll styles live in `src/app/globals.css`, with the tokens at the top. Components are in `src/components`.",
+    "keyCharacteristics": [
+      "One typeface, JetBrains Mono, at every size.",
+      "True black ground, neutral greys, no hue.",
+      "Square corners and one-pixel rules, with no drop shadows.",
+      "Fixed editor frame: header, file tree, tabs, status bar.",
+      "White fill marks what matters now.",
+      "Pictures are course maps drawn from real course data."
+    ],
+    "rules": [
+      {
+        "name": "The No Hue Rule",
+        "body": "Every color on the site is black, white or a neutral grey. Errors, warnings and success have no color of their own.",
+        "section": "colors"
+      },
+      {
+        "name": "The White Fill Rule",
+        "body": "White fill means active, chosen, primary or done. The status bar is the one permanent white surface, and it is part of the frame. An exam timer also turns white in its last minute.",
+        "section": "colors"
+      },
+      {
+        "name": "The Say It Twice Rule",
+        "body": "Never let fill or brightness carry meaning alone. Pair it with a word, icon, weight, border style or ARIA state. \"Your answer, correct\" is written out beside its check icon.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Everything on the site is JetBrains Mono, including code samples, share images and certificates.",
+        "section": "typography"
+      },
+      {
+        "name": "The Highlight Without Color Rule",
+        "body": "Code is highlighted by weight, slant, brightness and underline. Keywords are bold white, strings are grey with a dotted underline, comments are italic.",
+        "section": "typography"
+      },
+      {
+        "name": "The Shrinkable Column Rule",
+        "body": "Grid columns that hold text use `minmax(0, 1fr)`, not a bare `1fr`. Otherwise long words widen the page. Text at 200% must fit a 390px screen.",
+        "section": "layout"
+      },
+      {
+        "name": "The Line Counter Rule",
+        "body": "Line numbers reset on `.listing > :first-child`, never on `.listing`. The listing is a size container, which hides its own counters from its content, so resetting there breaks the numbering.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do use the tokens in `globals.css` for color, frame sizes and page padding.",
+      "Do use white fill only for active, chosen, primary or done, and pair every state with a word, icon, weight or border.",
+      "Do draw course maps and course facts from real course data and the learner's real progress.",
+      "Do keep controls at least 44px tall on phones and touch screens.",
+      "Do switch the focus outline to black on white surfaces.",
+      "Do check new pages at 390px with 200% text, with reduced motion, and in forced colors, where fills that carry meaning need a border or system color."
+    ],
+    "donts": [
+      "Don't add a hue, a light theme or a second typeface.",
+      "Don't say or suggest that lessons include coding exercises.",
+      "Don't use inline `style` attributes or `data:` images on pages.",
+      "Don't round corners or add drop shadows, blurs or gradients.",
+      "Don't show the browser's own disclosure marker.",
+      "Don't use stock pictures or cover art for courses. The course map is the picture.",
+      "Don't add an entrance animation to ordinary pages. Motion belongs to the home page, results and certificates."
+    ]
+  }
+}

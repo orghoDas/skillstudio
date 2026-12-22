@@ -21,7 +21,7 @@ export default async function Reviews() {
           <tbody>{reviews.map((review) => (
             <tr key={review.id}>
               <td><Link href={`/ops/reviews/${review.id}`}>{review.title}</Link></td><td>{review.owner ?? "Unassigned"}</td>
-              <td>{review.number === 1 ? "First version" : `Revision ${review.number}`}</td><td className="number">{review.submittedAt && formatTime(review.submittedAt)}</td>
+              <td>Version {review.number}</td><td className="number">{review.submittedAt && formatTime(review.submittedAt)}</td>
             </tr>
           ))}</tbody>
         </table></TableScroll>

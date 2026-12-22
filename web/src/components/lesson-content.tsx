@@ -1,15 +1,31 @@
+import { ChevronRight } from "lucide-react";
 import Markdown from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
+import remarkGfm from "remark-gfm";
 import type { questionSets } from "@/assessments/state";
 import { describeRules } from "@/assessments/labels";
+import { formatDuration } from "@/catalog/filters";
 import { videoEmbedUrl } from "@/learning/video";
+import { CodeBlock } from "./code-block";
+import { TableScroll } from "./table-scroll";
 
 /** Raw HTML shows as text, unsafe links are dropped, and images aren't loaded. */
 export function SafeMarkdown({ children }: { children: string }) {
   return (
-    <Markdown disallowedElements={["img"]} components={{
+    <Markdown disallowedElements={["img"]} remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={{
       h1: ({ children }) => <h2>{children}</h2>,
       // Unsafe addresses arrive here empty.
       a: ({ href, children }) => !href ? <>{children}</> : <a href={href} rel="noopener noreferrer nofollow" target="_blank">{children}</a>,
+      pre: ({ node, children }) => {
+        const code = node?.children[0];
+        const names = code?.type === "element" ? code.properties.className : undefined;
+        const language = Array.isArray(names) ? names.map(String).find((name) => name.startsWith("language-"))?.slice(9) : undefined;
+        return <CodeBlock language={language}>{children}</CodeBlock>;
+      },
+      table: ({ children }) => <TableScroll label="Table"><table>{children}</table></TableScroll>,
+      // Drops the inline alignment styles, which the security policy blocks.
+      th: ({ children }) => <th scope="col">{children}</th>,
+      td: ({ children }) => <td>{children}</td>,
     }}>{children}</Markdown>
   );
 }
@@ -64,13 +80,13 @@ export function VersionContent({ version, modules, sets }: { version: Version; m
           {module.lessons.map((lesson) => {
             const quiz = sets.find((set) => set.lessonId === lesson.id);
             return <details key={lesson.id}>
-              <summary>{lesson.title}<span>{lesson.isPreview && "Preview · "}{quiz && "Quiz · "}{lesson.durationMinutes} min</span></summary>
+              <summary><ChevronRight size={16} aria-hidden />{lesson.title}<span>{lesson.isPreview && "Preview · "}{quiz && "Quiz · "}{formatDuration(lesson.durationMinutes)}</span></summary>
               <div><LessonContent {...lesson} />{quiz && <><h3>Quiz</h3><AnswerKey set={quiz} /></>}</div>
             </details>;
           })}
         </section>
       ))}
-      {exam && <section><h2>Final exam</h2><details><summary>{exam.questions.length} {exam.questions.length === 1 ? "question" : "questions"}</summary><div><AnswerKey set={exam} /></div></details></section>}
+      {exam && <section><h2>Final exam</h2><details><summary><ChevronRight size={16} aria-hidden />{`${exam.questions.length} ${exam.questions.length === 1 ? "question" : "questions"}`}</summary><div><AnswerKey set={exam} /></div></details></section>}
     </div>
   );
 }

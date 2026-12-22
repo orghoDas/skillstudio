@@ -40,7 +40,7 @@ test("a student registers, verifies, enrolls, resumes, and finishes a course", a
 
   await page.goto("/saved");
   await expect(page.getByText("Remember <b>WHERE</b> runs first")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Select, filter, and sort" })).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("link", { name: "Select, filter, and sort" })).toHaveCount(2);
 
   await page.goto("/learn");
   await expect(page.getByText("1 of 4 lessons")).toBeVisible();
@@ -59,7 +59,7 @@ test("a student registers, verifies, enrolls, resumes, and finishes a course", a
 
 test("guests can open previews but no other lesson or workspace page", async ({ page, request }) => {
   await page.goto("/courses/interface-systems");
-  await page.getByRole("link", { name: /Preview/ }).click();
+  await page.getByRole("main").getByRole("listitem").filter({ hasText: "Preview" }).getByRole("link").click();
   await expect(page.getByText("This sample lesson is open to everyone.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Complete and continue" })).toHaveCount(0);
   await expect(page.getByText("Design for contrast")).toBeVisible();
@@ -133,7 +133,7 @@ test("workspace and lesson pages fit a phone, and sheets open", async ({ page })
   await page.getByRole("button", { name: "Add to wishlist" }).click();
   await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible();
   await page.goto("/saved");
-  await expect(page.getByRole("link", { name: "Linux Fundamentals" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Linux Fundamentals" })).toBeVisible();
   await page.goto("/courses/linux-fundamentals");
   await page.getByRole("button", { name: "Enroll for free" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Navigate and inspect files");

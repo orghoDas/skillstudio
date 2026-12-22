@@ -48,7 +48,7 @@ export default async function Person({ params }: { params: Promise<{ personId: s
           <section className="workspace-section">
             <h2>Staff permissions</h2>
             {person.role === "admin" ? <p>Superusers have every permission.</p> : (
-              <ActionForm action={changeGrantsAction} values={values} submit="Save permissions" buttonClass="secondary-button">
+              <ActionForm action={changeGrantsAction} values={values} submit="Save permissions" buttonClass="secondary-button" confirm={`Change what ${person.email} can do in Operations?`}>
                 <PermissionChecks options={permissions.map((permission) => [permission, permissionLabels[permission]])} granted={person.grants} />
               </ActionForm>
             )}

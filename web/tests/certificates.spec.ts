@@ -39,7 +39,7 @@ test("a learner gets a certificate, downloads it, and anyone can verify it", asy
   await guest.getByLabel("Certificate code").fill(code.toLowerCase());
   await guest.getByRole("button", { name: "Verify" }).click();
   await expect(guest.getByText("Test Learner")).toBeVisible();
-  await expect(guest.getByText("Accessible UI Patterns")).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Accessible UI Patterns" })).toBeVisible();
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await guest.goto("/verify/0000000000000000");
   await expect(guest.getByRole("heading", { name: "No match" })).toBeVisible();

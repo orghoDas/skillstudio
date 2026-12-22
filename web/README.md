@@ -69,7 +69,7 @@ Support staff with the permission to deactivate accounts can also sign someone o
 
 An instructor edits a draft and submits it. A reviewer publishes it or returns it with feedback. A submitted version can't be edited unless it is withdrawn. Changing a published course starts a revision: new learners get it once it is published, and current learners keep the version they started. Reviewers can't decide on their own courses, but superusers can.
 
-Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
+Lesson text is Markdown, including tables and highlighted code blocks. Raw HTML is shown as text, and images are not loaded.
 
 ## Course reports
 
@@ -87,6 +87,7 @@ Each course in the studio has a Reports page with learners, completion, lesson p
 | `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
+| `/robots.txt`, `/sitemap.xml`, share images and icons | Public | Published courses only. |
 | `/api/health` | Public | Whether the app can reach its database, and nothing else. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
@@ -104,4 +105,4 @@ The production catalog sets a per-request Content Security Policy that permits i
 
 ## Artwork
 
-The landing image `public/images/optical-prism.webp` was generated for SkillStudio. Course covers are CSS geometries and Lucide icons, and the development catalog content is synthetic.
+The site uses JetBrains Mono, self-hosted in `src/fonts` under the SIL Open Font License (`OFL.txt`). Course maps are drawn from each course's own modules, lessons and exam. The share images and icons are drawn in code. The development catalog content is synthetic.

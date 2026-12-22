@@ -7,8 +7,8 @@ export function MoveButtons({ action, values, name, first, last }: {
 }) {
   return (
     <>
-      <ActionForm action={action} className="inline-form" buttonClass="icon-button" disabled={first} label={`Move ${name} up`} submit={<ArrowUp size={16} aria-hidden />} values={{ ...values, direction: "up" }} />
-      <ActionForm action={action} className="inline-form" buttonClass="icon-button" disabled={last} label={`Move ${name} down`} submit={<ArrowDown size={16} aria-hidden />} values={{ ...values, direction: "down" }} />
+      <ActionForm stays action={action} className="inline-form" buttonClass="icon-button" disabled={first} label={`Move ${name} up`} submit={<ArrowUp size={16} aria-hidden />} values={{ ...values, direction: "up" }} />
+      <ActionForm stays action={action} className="inline-form" buttonClass="icon-button" disabled={last} label={`Move ${name} down`} submit={<ArrowDown size={16} aria-hidden />} values={{ ...values, direction: "down" }} />
     </>
   );
 }

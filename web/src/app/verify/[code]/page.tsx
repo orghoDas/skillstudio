@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { formatCode, formatDate } from "@/certificates/code";
+import { BadgeCheck, CircleSlash } from "lucide-react";
 import { verifyCertificate } from "@/certificates/service";
+import { CertificatePaper } from "@/components/paper";
 import { clientAddress } from "@/security/client-address";
 import { consumeRateLimit } from "@/security/rate-limit";
 
@@ -17,16 +18,12 @@ export default async function VerifyResult({ params }: { params: Promise<{ code:
       <div className="auth-panel">
         {result.state === "valid" ? (
           <>
-            <h1>Valid certificate</h1>
-            <dl className="certificate-facts">
-              <div><dt>Learner</dt><dd>{result.learnerName}</dd></div>
-              <div><dt>Course</dt><dd>{result.courseTitle}</dd></div>
-              <div><dt>Finished</dt><dd>{formatDate(result.completedAt)}</dd></div>
-              <div><dt>Code</dt><dd className="secret">{formatCode(result.code)}</dd></div>
-            </dl>
+            <h1 className="verdict"><BadgeCheck size={36} aria-hidden /> Valid certificate</h1>
+            <p>SkillStudio issued this certificate after the learner finished every lesson and any final exam.</p>
+            <CertificatePaper {...result} />
             <p>Check that these details match the certificate you were given.</p>
           </>
-        ) : result.state === "revoked" ? <><h1>No longer valid</h1><p>This certificate was issued by SkillStudio but has been revoked.</p></>
+        ) : result.state === "revoked" ? <><h1 className="verdict"><CircleSlash size={36} aria-hidden /> No longer valid</h1><p>This certificate was issued by SkillStudio but has been revoked.</p></>
           : result.state === "limited" ? <><h1>Too many checks</h1><p>Wait a minute and reload this page.</p></>
           : <><h1>No match</h1><p>No SkillStudio certificate has this code.</p></>}
         <Link href="/verify" className="text-link">Check another code</Link>

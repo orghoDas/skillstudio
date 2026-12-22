@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { create, type Font } from "fontkit";
 
-const files = { regular: "Geist-Regular.ttf", bold: "Geist-Bold.ttf" } as const;
+const files = { regular: "JetBrainsMono-Regular.ttf", bold: "JetBrainsMono-Bold.ttf" } as const;
 
-export const fontPath = (name: keyof typeof files) => path.join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans", files[name]);
+export const fontPath = (name: keyof typeof files) => path.join(process.cwd(), "src/fonts", files[name]);
 
 let bold: Font | undefined;
 

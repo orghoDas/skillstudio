@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { assessmentTitle, plural } from "@/assessments/labels";
 import { requireOwnedCourse } from "@/authoring/page-access";
 import { learnerPage, versionReport } from "@/authoring/reports";
@@ -51,7 +51,7 @@ export default async function Reports({ params, searchParams }: { params: Promis
               <h2>Quizzes and exam</h2>
               {report.assessments.map((check) => (
                 <details key={check.id} className="report-check">
-                  <summary>{assessmentTitle(check.lessonTitle)}<span>{check.attempts ? `${check.passed} of ${check.learners} passed · ${plural(check.attempts, "attempt")} · average ${check.average}%` : "No attempts yet"}</span></summary>
+                  <summary><ChevronRight size={16} aria-hidden />{assessmentTitle(check.lessonTitle)}<span>{check.attempts ? `${check.passed} of ${check.learners} passed · ${plural(check.attempts, "attempt")} · average ${check.average}%` : "No attempts yet"}</span></summary>
                   <TableScroll label={`Questions in ${assessmentTitle(check.lessonTitle)}`}><table>
                     <thead><tr><th scope="col">Question</th><th scope="col">Answered correctly</th></tr></thead>
                     <tbody>{check.questions.map((question) => (

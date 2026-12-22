@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useFormStatus } from "react-dom";
+import { Check, CircleAlert } from "lucide-react";
 
 export function SubmitButton({ children, pending, disabled, label, className = "primary-button" }: {
   children: React.ReactNode; pending?: boolean; disabled?: boolean; label?: string; className?: string;
@@ -14,7 +15,7 @@ export function SubmitButton({ children, pending, disabled, label, className = "
 export function FormMessage({ error, ok }: { error?: string; ok?: string }) {
   return (
     <div aria-live="polite">
-      {error ? <p className="form-message form-message--error">{error}</p> : ok ? <p className="form-message">{ok}</p> : null}
+      {error ? <p className="form-message form-message--error"><CircleAlert size={18} aria-hidden /> <span>{error}</span></p> : ok ? <p className="form-message"><Check size={18} aria-hidden /> <span>{ok}</span></p> : null}
     </div>
   );
 }

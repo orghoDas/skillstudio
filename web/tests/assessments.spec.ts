@@ -14,7 +14,7 @@ test("a learner fails and passes a quiz, then a timed exam finishes the course",
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth), page.url()).toBe(320);
   await page.setViewportSize({ width: 320, height: 720 });
   const email = await newLearner(page, "/courses/interface-systems");
-  await expect(page.getByText("Includes 1 quiz and a final exam.")).toBeVisible();
+  await expect(page.getByText("Includes 2 modules, 4 lessons, 1 quiz and a final exam.")).toBeVisible();
   await page.getByRole("button", { name: "Enroll for free" }).click();
   for (const next of ["Design for contrast", "Structure flexible variants"]) {
     await page.getByRole("button", { name: "Complete and continue" }).click();

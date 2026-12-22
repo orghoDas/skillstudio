@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  // Certificates are drawn on the server with these fonts.
   serverExternalPackages: ["pdfkit", "fontkit"],
-  outputFileTracingIncludes: { "/*": ["./node_modules/geist/dist/fonts/geist-sans/Geist-{Regular,Bold}.ttf"] },
+  // Certificates, share images and the home screen icon are drawn on the server with these fonts.
+  outputFileTracingIncludes: { "/*": ["./src/fonts/*.ttf"] },
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
   async headers() {

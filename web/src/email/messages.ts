@@ -9,9 +9,9 @@ function message(to: string, subject: string, intro: string, action: string, url
     to,
     subject,
     text: `${intro}\n\n${action}: ${url}\n\n${outro}\n\nSkillStudio`,
-    html: `<!doctype html><html lang="en"><body style="font-family:sans-serif;line-height:1.5;color:#172025">
+    html: `<!doctype html><html lang="en"><body style="font-family:'JetBrains Mono',Menlo,Consolas,monospace;line-height:1.6;color:#111">
 <p>${escape(intro)}</p>
-<p><a href="${escape(url)}" style="display:inline-block;padding:12px 18px;border-radius:7px;background:#8de9df;color:#102725;font-weight:bold;text-decoration:none">${escape(action)}</a></p>
+<p><a href="${escape(url)}" style="display:inline-block;padding:12px 18px;border:1px solid #fff;background:#000;color:#fff;font-weight:bold;text-decoration:none">${escape(action)}</a></p>
 <p>${escape(outro)}</p><p>SkillStudio</p></body></html>`,
   };
 }

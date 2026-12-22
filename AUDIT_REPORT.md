@@ -274,6 +274,26 @@ The pass found **21 new issues** that the green suite doesn't cover:
 
 **Still open:** [SEC-03](#sec-03). Deleting the code doesn't remove the exposed credentials from git history, so they still need rotating.
 
+<a id="d-06"></a>
+#### D-06 (2026-12-22): The Next.js app looks like a code editor, in black and white
+
+**Decision (owner).** The whole site was redesigned as a code editor: one code typeface, a course tree, open tabs and a status bar, using only black, white and grey. The audience is tech workers broadly, and the main message stays "Learn by building".
+
+**Fixed in the same work:**
+- Unsaved notes and edits now warn before they are lost.
+- Navigation marks the current page.
+- Passing an exam and finishing a course have their own screens, with the certificate.
+- Code in lessons is highlighted and can be copied, and tables render.
+- Published pages have share images, a sitemap and a robots file.
+- Pages fit at 320px wide, and the 35 checked at 200% text fit a 390px screen.
+- Account emails use the same black and white look.
+
+**Checked 2026-12-22:** 57 server tests and 23 browser tests pass, and a sweep of 38 pages found no accessibility errors. An independent design review asked for eight fixes and scored all eight resolved.
+
+**Not checked:** Safari, Firefox and physical phones.
+
+**Still open:** [SEC-03](#sec-03).
+
 ---
 
 ## 3. Findings index
