@@ -29,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <footer className="site-footer">
           <div className="shell footer-inner">
             <Link href="/" className="brand">SkillStudio</Link>
+            <Link href="/verify" className="nav-link">Verify a certificate</Link>
             <Link href="/courses" className="nav-link">Course catalog <ArrowUpRight size={15} aria-hidden /></Link>
           </div>
         </footer>

@@ -254,7 +254,8 @@ The pass found **21 new issues** that the green suite doesn't cover:
 - Users sign in with email and password or Google. Mailjet sends account verification and password reset emails.
 - The app will be deployed to Vercel.
 - Guests can browse the catalog and open preview lessons. There are no user API keys.
-- Learners mark lessons complete themselves. Certificates will rely on quizzes and exams, not on video watch time.
+- Learners mark lessons complete themselves. Certificates rely on quizzes and exams, not on video watch time.
+- Certificates are in English only.
 
 **Documentation:** `docs/` is git-ignored from 2026-12-22, so its plan, route list and OpenAPI snapshot are local files. CI still validates the generated schema but no longer compares it with a snapshot.
 

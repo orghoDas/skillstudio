@@ -15,6 +15,8 @@ export const auditLabels = {
   "course.published": "Published a course",
   "course.returned": "Returned a course",
   "course.archived": "Archived a course",
+  "certificate.revoked": "Revoked a certificate",
+  "certificate.restored": "Restored a certificate",
   "learner.attempt_allowed": "Allowed another attempt",
 } as const;
 

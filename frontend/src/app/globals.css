@@ -355,6 +355,14 @@ td a { color: var(--accent); font-weight: 600; text-decoration: underline; }
 .secret, .codes { font-family: var(--font-geist-mono), monospace; }
 .codes { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 1rem; width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
 
+/* Certificates */
+.certificate-row strong { display: block; overflow-wrap: anywhere; }
+.certificate-row > div { min-width: 0; }
+.certificate-row .button-row { margin: .3rem 0; }
+.certificate-facts { display: grid; gap: .9rem; width: 100%; margin: 0; padding: 1.2rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.certificate-facts dt { color: var(--muted); font-size: .85rem; }
+.certificate-facts dd { margin: .15rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
 /* Quizzes and exams */
 .assessment-page { max-width: 760px; }
 .facts { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }

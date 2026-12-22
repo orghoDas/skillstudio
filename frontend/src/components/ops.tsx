@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auditLabels, type AuditAction } from "@/audit/record";
+import { formatCode } from "@/certificates/code";
 import type { Permission } from "@/staff/permissions";
 import { formatTime, permissionLabels, roleLabels } from "@/staff/labels";
 import type { listAudit } from "@/staff/people";
@@ -9,6 +10,7 @@ export function OpsNav({ permissions }: { permissions: ReadonlySet<Permission> }
     <nav className="ops-nav" aria-label="Operations">
       {permissions.has("reviews_view") && <Link href="/ops/reviews">Course reviews</Link>}
       {permissions.has("people_view") && <Link href="/ops/people">People</Link>}
+      {permissions.has("certificates_manage") && <Link href="/ops/certificates">Certificates</Link>}
       {permissions.has("audit_view") && <Link href="/ops/audit">Audit history</Link>}
     </nav>
   );
@@ -31,9 +33,10 @@ const describe = (value: Detail[string]) => Array.isArray(value)
   ? value.map((item) => permissionLabels[item as Permission] ?? item).join(", ") || "None"
   : String(roleLabels[value as keyof typeof roleLabels] ?? value);
 
-function describeDetail({ from, to, version, remaining, feedback }: Detail) {
+function describeDetail({ from, to, version, remaining, feedback, code, reason }: Detail) {
   if (from !== undefined && to !== undefined) return `${describe(from)} → ${describe(to)}`;
   if (remaining !== undefined) return `${remaining} codes left`;
+  if (code !== undefined) return [formatCode(String(code)), reason].filter(Boolean).join(": ");
   return [version !== undefined && `Version ${version}`, feedback].filter(Boolean).join(": ");
 }
 

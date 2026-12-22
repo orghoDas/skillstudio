@@ -5,6 +5,7 @@ export const permissionLabels: Record<Permission, string> = {
   reviews_decide: "Publish or return courses",
   people_view: "Look up people",
   audit_view: "Read the audit history",
+  certificates_manage: "Revoke and restore certificates",
 };
 
 export const roleLabels = { student: "Student", instructor: "Instructor", admin: "Superuser" } as const;

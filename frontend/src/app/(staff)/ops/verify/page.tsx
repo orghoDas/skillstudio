@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { create } from "qrcode";
 import { VerifyForm } from "@/components/verify-form";
+import { qrPath } from "@/security/qr";
 import { requireStaffAccount } from "@/staff/access";
 import { hasAuthenticator, pendingAuthenticator } from "@/staff/mfa";
 
 export const metadata: Metadata = { title: "Verify it’s you" };
 
 function QrCode({ value }: { value: string }) {
-  const { size, data } = create(value).modules;
-  const path = Array.from(data, (dark, index) => dark ? `M${index % size} ${Math.floor(index / size)}h1v1h-1z` : "").join("");
+  const { size, path } = qrPath(value);
   return <svg className="qr" viewBox={`-3 -3 ${size + 6} ${size + 6}`} role="img" aria-label="QR code for your authenticator app"><path d={path} /></svg>;
 }
 

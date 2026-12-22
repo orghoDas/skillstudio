@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database, type Database } from "@/db/client";
 import { assessmentQuestions, assessments, categories, courseModules, courses, courseVersions, enrollments, lessons, users } from "@/db/schema";
+import { unprintable } from "@/certificates/fonts";
 import { questionSets } from "@/assessments/state";
 import { videoEmbedUrl } from "@/learning/video";
 import { staffPermissions } from "@/staff/permissions";
@@ -181,8 +182,10 @@ export async function versionContent(db: Reader, versionId: string) {
 }
 
 /** What still blocks a submission, in the instructor's words. */
-export function submissionProblems(version: { summary: string; description: string }, modules: Awaited<ReturnType<typeof versionContent>>, sets: Awaited<ReturnType<typeof questionSets>>) {
+export function submissionProblems(version: { title: string; summary: string; description: string }, modules: Awaited<ReturnType<typeof versionContent>>, sets: Awaited<ReturnType<typeof questionSets>>) {
   const problems: string[] = [];
+  const symbols = unprintable(version.title);
+  if (symbols) problems.push(`Take “${symbols}” out of the title. Certificates can’t show it.`);
   if (!version.summary.trim()) problems.push("Add a summary.");
   if (!version.description.trim()) problems.push("Add a description.");
   if (!modules.length) problems.push("Add at least one module.");

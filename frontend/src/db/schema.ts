@@ -13,7 +13,7 @@ export const userRole = pgEnum("user_role", ["student", "instructor", "admin"]);
 export const enrollmentStatus = pgEnum("enrollment_status", ["active", "completed", "canceled"]);
 
 export const versionState = pgEnum("version_state", ["draft", "in_review", "published"]);
-export const permissions = ["reviews_view", "reviews_decide", "people_view", "audit_view"] as const;
+export const permissions = ["reviews_view", "reviews_decide", "people_view", "audit_view", "certificates_manage"] as const;
 export const staffPermission = pgEnum("staff_permission", permissions);
 
 export const answerRelease = pgEnum("answer_release", ["after_finished", "after_submit", "never"]);
@@ -254,6 +254,19 @@ export const assessmentAttempts = pgTable("assessment_attempts", {
   index("assessment_attempts_assessment_idx").on(table.assessmentId),
   check("attempt_graded_when_submitted", sql`num_nulls(${table.submittedAt}, ${table.correctCount}, ${table.questionCount}, ${table.passed}) in (0, 4)`),
 ]);
+
+/** Proof of a finished course. The name and title are fixed when it's issued, and the PDF is drawn from this row. */
+export const certificates = pgTable("certificates", {
+  id: uuid().defaultRandom().primaryKey(),
+  enrollmentId: uuid("enrollment_id").notNull().unique().references(() => enrollments.id, { onDelete: "cascade" }),
+  // Anyone with the code can check the certificate, so it's random and long.
+  code: varchar({ length: 16 }).notNull().unique(),
+  learnerName: text("learner_name").notNull(),
+  courseTitle: varchar("course_title", { length: 140 }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull(),
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (table) => [index("certificates_recent_idx").on(table.issuedAt, table.id)]);
 
 /** Extra attempts an instructor gave one learner. */
 export const attemptAllowances = pgTable("attempt_allowances", {

@@ -11,6 +11,7 @@ export async function WorkspaceNav() {
     <nav className="shell workspace-nav" aria-label="Your workspace">
       <Link href="/learn">Learning</Link>
       <Link href="/saved">Saved</Link>
+      <Link href="/certificates">Certificates</Link>
       {user.role !== "student" && <Link href="/studio">Studio</Link>}
       {staff.permissions.size > 0 && <Link href="/ops" prefetch={false}>Operations</Link>}
       <Link href="/account">Account</Link>

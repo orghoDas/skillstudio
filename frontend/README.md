@@ -1,6 +1,6 @@
 # SkillStudio web
 
-The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Certificates are not built yet.
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify.
 
 ## Run locally
 
@@ -36,6 +36,13 @@ npm test
 
 The seeded course Interface Systems has a quiz on its third lesson and a timed exam.
 
+## Certificates
+
+- A learner who finishes a course can request its certificate. The name and course title are fixed at that point. Learners can change their name under Account first.
+- Certificates are in English. Names and titles need Latin letters, and accents are fine.
+- The PDF is drawn on each download from the saved record, so no file storage is needed. It carries a QR code for `/verify/<code>`, built from `BETTER_AUTH_URL`. Set that to the public address before issuing real certificates.
+- Staff with the certificates permission can revoke or restore one, with a reason kept in the audit history. A revoked certificate, or one whose enrollment was canceled, can't be downloaded and its public page shows no personal details.
+
 ## Accounts and email
 
 Accounts use [Better Auth](https://www.better-auth.com) with sessions stored in PostgreSQL. `.env.example` lists the settings.
@@ -70,6 +77,8 @@ Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
 | `/courses/[slug]` | Public | Published details and outline. Drafts, archived courses and unknown slugs return 404. Signed-in users also see their own enrollment and wishlist state. |
 | `/courses/[slug]/lessons/[lessonId]` | Preview lessons are public; others need enrollment | `readLesson` decides. Learners read the version they enrolled in, in order, including after the course is archived. Content is loaded only after access is granted. |
 | `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
+| `/certificates`, `/certificates/[certificateId]/pdf` | Signed in | Only the user's own certificates, for finished courses. |
+| `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
@@ -78,6 +87,7 @@ Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
 | `/ops/verify` | Staff | Authenticator setup and codes. Five tries in five minutes. |
 | `/ops/reviews/*` | `reviews_view`; deciding needs `reviews_decide` | Submitted versions only, including the course's own history. A decision applies only to the submission the reviewer opened. |
 | `/ops/people/*` | `people_view`; changes need a superuser | Names, emails, roles and permissions. |
+| `/ops/certificates/*` | `certificates_manage` | Search, revoke and restore. Staff can't change their own, but superusers can. |
 | `/ops/audit` | `audit_view` | Staff and publishing actions. The database rejects edits and deletions. |
 | `npm run staff:setup` | Deployment CLI | First superuser and authenticator recovery. No HTTP endpoint. |
 | Migrations and seed | Local or deployment CLI | No HTTP endpoint. Synthetic fixtures are for local development and CI. |

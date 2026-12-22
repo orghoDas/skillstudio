@@ -31,7 +31,7 @@ export default async function Learning({ searchParams }: { searchParams: Promise
   return (
     <div className="shell workspace-page">
       <h1>My learning</h1>
-      {justFinished && <p className="notice" role="status">You finished {justFinished.title}. Nice work.</p>}
+      {justFinished && <p className="notice" role="status">You finished {justFinished.title}. Nice work. <Link href="/certificates" className="text-link">Get your certificate</Link></p>}
       {current && (
         <section className="continue" aria-labelledby="continue-title">
           <CourseArtwork artwork={current.artwork} />

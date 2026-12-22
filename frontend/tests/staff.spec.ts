@@ -202,3 +202,34 @@ test("each new sign-in needs a second factor before Operations opens", async ({ 
   await other.getByRole("button", { name: "Verify" }).click();
   await expect(other.getByRole("navigation", { name: "Operations" })).toBeVisible();
 });
+
+test("a superuser revokes a certificate and it stops verifying", async ({ page, browser, extraHTTPHeaders }) => {
+  const learner = await person(browser, extraHTTPHeaders);
+  await learner.page.goto("/courses/linux-fundamentals");
+  await learner.page.getByRole("button", { name: "Enroll for free" }).click();
+  for (const next of ["Compose commands", "Inspect processes", "Read file permissions"]) {
+    await learner.page.getByRole("button", { name: "Complete and continue" }).click();
+    await expect(learner.page.getByRole("heading", { level: 1 })).toHaveText(next);
+  }
+  await learner.page.getByRole("button", { name: "Complete and continue" }).click();
+  await learner.page.getByRole("link", { name: "Get your certificate" }).click();
+  await learner.page.getByRole("button", { name: "Get certificate for Linux Fundamentals" }).click();
+  await learner.page.getByRole("link", { name: "Public page for Linux Fundamentals" }).click();
+  await expect(learner.page.getByRole("heading", { name: "Valid certificate" })).toBeVisible();
+
+  await superuser(page);
+  await openOperations(page);
+  await page.goto(`/ops/certificates?q=${encodeURIComponent(learner.email)}`);
+  await page.locator("td a").click();
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByLabel("Reason").fill("Issued by mistake");
+  await page.getByRole("button", { name: "Revoke certificate" }).click();
+  await expect(page.getByRole("button", { name: "Restore certificate" })).toBeVisible();
+  await learner.page.reload();
+  await expect(learner.page.getByRole("heading", { name: "No longer valid" })).toBeVisible();
+  await expect(learner.page.getByText("Test Learner")).toHaveCount(0);
+  await learner.page.goto("/certificates");
+  await expect(learner.page.getByText("This certificate was revoked.")).toBeVisible();
+  await page.goto("/ops/audit");
+  await expect(page.getByText(/Issued by mistake/).first()).toBeVisible();
+});

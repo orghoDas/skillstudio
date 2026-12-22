@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { database } from "@/db/client";
 import { sendEmail } from "@/email/send";
 import { authOptions } from "./options";
+import { clientAddressHeader } from "@/security/client-address";
 
 function required(name: string) {
   const value = process.env[name];
@@ -26,8 +27,7 @@ function createAuth() {
     google: googleCredentials(),
     sendEmail,
     background: (work) => after(() => work),
-    // Vercel sets its own header, which clients can't override.
-    clientAddressHeader: process.env.VERCEL ? "x-vercel-forwarded-for" : "x-forwarded-for",
+    clientAddressHeader: clientAddressHeader(),
   }));
 }
 
