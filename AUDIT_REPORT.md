@@ -265,6 +265,15 @@ The pass found **21 new issues** that the green suite doesn't cover:
 - [SEC-01](#sec-01), [PAY-04](#pay-04) and [PAY-05](#pay-05) are closed. Their exploitable parts were fixed or contained on 2026-11-21, and the remaining Stripe top-up will not be built. Django's webhook endpoint keeps returning `503`.
 - [SEC-03](#sec-03) stays open. The exposed credentials still need rotating.
 
+<a id="d-05"></a>
+#### D-05 (2026-12-22): The Django code is removed
+
+**Decision (owner).** The Django app and everything only it used were deleted once the Next.js app covered learning, authoring, assessments and certificates. `frontend/` was renamed to `web/`, because it holds the server code too.
+
+**Effect on this report:** the findings below describe the removed Django app and are kept as history. Links to its files no longer open. Use commit `6d45b80` to see them, for example `git show 6d45b80:accounts/models.py`. The Django and API schema checks were removed from CI.
+
+**Still open:** [SEC-03](#sec-03). Deleting the code doesn't remove the exposed credentials from git history, so they still need rotating.
+
 ---
 
 ## 3. Findings index

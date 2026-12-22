@@ -1,57 +1,20 @@
-# Python
-venv/
-.venv/
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-/env/
-/build/
-/develop-eggs/
-/dist/
-/downloads/
-/eggs/
-.eggs/
-/lib/
-/lib64/
-/parts/
-/sdist/
-/var/
-/wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-/media
-/staticfiles/*
-!/staticfiles/.gitkeep
+# Secrets
 .env
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Temporary backend review render artifacts
-output/pdf/
-scripts/render_backend_review_pdf.py
-scripts/render_backend_review_typst_pdf.py
-test-db.sqlite3
-
-# Frontend build dependencies
+# Dependencies
 node_modules/
+
+# Left over from the Django app; local files only
+/media
+/output/
 
 # Local documentation
 /docs/
+
+# Editors and OS
+.vscode/
+.idea/
+*.sw[op]
+*~
+.DS_Store
+Thumbs.db
