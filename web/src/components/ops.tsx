@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CurrentLink } from "./current-link";
 import { auditLabels, type AuditAction } from "@/audit/record";
 import { formatCode } from "@/certificates/code";
 import { TableScroll } from "@/components/table-scroll";
@@ -9,10 +10,10 @@ import type { listAudit } from "@/staff/people";
 export function OpsNav({ permissions }: { permissions: ReadonlySet<Permission> }) {
   return (
     <nav className="ops-nav" aria-label="Operations">
-      {permissions.has("reviews_view") && <Link href="/ops/reviews">Course reviews</Link>}
-      {permissions.has("people_view") && <Link href="/ops/people">People</Link>}
-      {permissions.has("certificates_manage") && <Link href="/ops/certificates">Certificates</Link>}
-      {permissions.has("audit_view") && <Link href="/ops/audit">Audit history</Link>}
+      {permissions.has("reviews_view") && <CurrentLink section href="/ops/reviews">Course reviews</CurrentLink>}
+      {permissions.has("people_view") && <CurrentLink section href="/ops/people">People</CurrentLink>}
+      {permissions.has("certificates_manage") && <CurrentLink section href="/ops/certificates">Certificates</CurrentLink>}
+      {permissions.has("audit_view") && <CurrentLink section href="/ops/audit">Audit history</CurrentLink>}
     </nav>
   );
 }

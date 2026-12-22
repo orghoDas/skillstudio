@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { database } from "@/db/client";
-import { assessments, categories, courseModules, courses, courseVersions, lessons } from "@/db/schema";
+import { categories, courses, courseVersions } from "@/db/schema";
 import type { CatalogFilters } from "./filters";
+import { loadStructures } from "./structure";
 
 const publicCourse = eq(courses.status, "published");
 const publishedVersion = eq(courseVersions.id, courses.publishedVersionId);
@@ -44,9 +45,11 @@ export async function listCatalog(filters: CatalogFilters) {
       .from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId)).where(where);
     const pageCount = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(filters.page, pageCount);
-    const items = await tx.select(publicFields)
+    const rows = await tx.select({ ...publicFields, versionId: courseVersions.id })
       .from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId))
       .where(where).orderBy(order, asc(courses.slug)).limit(pageSize).offset((page - 1) * pageSize);
+    const structures = await loadStructures(tx, rows.map((row) => row.versionId));
+    const items = rows.map(({ versionId, ...row }) => ({ ...row, structure: structures.get(versionId)! }));
     const topics = await tx.selectDistinct({ slug: categories.slug, name: categories.name })
       .from(categories).innerJoin(courses, eq(courses.categoryId, categories.id))
       .where(publicCourse).orderBy(asc(categories.name));
@@ -68,32 +71,30 @@ export async function getPublicCourse(slug: string) {
       .where(and(publicCourse, eq(courses.slug, slug))).limit(1);
     if (!course) return null;
 
-    const rows = await tx.select({
-      moduleId: courseModules.id,
-      moduleTitle: courseModules.title,
-      lessonId: lessons.id,
-      lessonTitle: lessons.title,
-      durationMinutes: lessons.durationMinutes,
-      isPreview: lessons.isPreview,
-    }).from(courseModules).leftJoin(lessons, eq(lessons.moduleId, courseModules.id))
-      .where(eq(courseModules.versionId, course.versionId)).orderBy(asc(courseModules.position), asc(lessons.position));
-
-    const modules = new Map<string, { id: string; title: string; lessons: { id: string; title: string; durationMinutes: number; isPreview: boolean }[] }>();
-    for (const row of rows) {
-      const module = modules.get(row.moduleId) ?? { id: row.moduleId, title: row.moduleTitle, lessons: [] };
-      if (row.lessonId && row.lessonTitle !== null && row.durationMinutes !== null) {
-        module.lessons.push({ id: row.lessonId, title: row.lessonTitle, durationMinutes: row.durationMinutes, isPreview: row.isPreview === true });
-      }
-      modules.set(row.moduleId, module);
-    }
-
-    const checks = await tx.select({ lessonId: assessments.lessonId }).from(assessments).where(eq(assessments.versionId, course.versionId));
     const { versionId, ...details } = course;
-    return {
-      ...details, modules: [...modules.values()],
-      quizCount: checks.filter((check) => check.lessonId).length, hasExam: checks.some((check) => !check.lessonId),
-    };
+    return { ...details, structure: (await loadStructures(tx, [versionId])).get(versionId)! };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
+const treeLimit = 40;
+
+/** The newest published courses by topic, for the file tree beside every page. */
+export async function courseTree() {
+  const rows = await database().select({ slug: courses.slug, title: courseVersions.title, artwork: courseVersions.artwork, topic: categories.name, total: sql<number>`count(*) over ()`.mapWith(Number) })
+    .from(courses).innerJoin(courseVersions, publishedVersion).innerJoin(categories, eq(categories.id, courses.categoryId))
+    .where(publicCourse).orderBy(desc(courses.publishedAt), asc(courses.slug)).limit(treeLimit);
+  const topics = Map.groupBy(rows, (row) => row.topic);
+  return {
+    total: rows[0]?.total ?? 0,
+    topics: [...topics].sort(([a], [b]) => a.localeCompare(b)).map(([name, items]) => ({
+      name, courses: items.map(({ slug, title, artwork }) => ({ slug, title, artwork })),
+    })),
+  };
+}
+
+/** Every published course, for search engines. A sitemap holds at most 50,000 addresses. */
+export const publishedCourses = () => database().select({ slug: courses.slug, publishedAt: courses.publishedAt })
+  .from(courses).where(publicCourse).orderBy(desc(courses.publishedAt)).limit(49_000);
+
+export type CourseTree = Awaited<ReturnType<typeof courseTree>>;
 export type PublicCourseCard = Awaited<ReturnType<typeof listCatalog>>["items"][number];

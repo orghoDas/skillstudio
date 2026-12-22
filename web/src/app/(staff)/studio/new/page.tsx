@@ -12,7 +12,7 @@ export default async function NewCourse() {
   return (
     <div className="shell workspace-page form-page">
       <h1>New course</h1>
-      <ActionForm action={createCourseAction} submit="Create draft"><CourseFields categories={await listCategories()} /></ActionForm>
+      <ActionForm action={createCourseAction} submit="Create draft" guard><CourseFields categories={await listCategories()} /></ActionForm>
     </div>
   );
 }

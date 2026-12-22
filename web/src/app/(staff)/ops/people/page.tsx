@@ -31,6 +31,7 @@ export default async function People({ searchParams }: { searchParams: Promise<S
           ))}</tbody>
         </table></TableScroll>
       )}
+      {!items.length && query && <div className="empty"><p>No people match “{query}”.</p><Link href="/ops/people" className="text-link">Clear search</Link></div>}
       <Pages page={page} pageCount={pageCount} href={(value) => `/ops/people?${new URLSearchParams({ ...(query && { q: query }), page: String(value) })}`} />
     </div>
   );

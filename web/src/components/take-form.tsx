@@ -95,7 +95,7 @@ export function TakeForm({ attemptId, remainingMs, answers: initial, questions }
     }}>
       <div className="exam-bar">
         <span>{questions.length - missing} of {questions.length} answered</span>
-        <span role="status">{statusText[status]}</span>
+        <span role="status">{status === "saved" && Object.keys(answers).length === 0 ? "Answers save as you go" : statusText[status]}</span>
         {left !== null && <span className={left < 60_000 ? "low" : undefined}>Time left <strong role="timer">{clock(left)}</strong></span>}
       </div>
       <p className="visually-hidden" aria-live="assertive">{minutes === 5 || minutes === 1 ? `${minutes} ${minutes === 1 ? "minute" : "minutes"} left` : ""}</p>

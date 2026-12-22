@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Check, X } from "lucide-react";
 import { assessmentTitle, plural } from "@/assessments/labels";
 import { readResult } from "@/assessments/service";
 import { requireUser } from "@/auth/session";
@@ -18,18 +19,20 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
 
   return (
     <div className="shell workspace-page assessment-page">
-      <div>
-        <p className="course-topic">{result.courseTitle}</p>
+      <section className={result.passed ? "triumph" : "result"}>
         <h1>{result.passed ? "You passed" : "Not passed yet"}</h1>
-        <p className="status-line">{assessmentTitle(result.lessonTitle)} · Attempt {result.number}</p>
-      </div>
-      <p>{result.correctCount} of {result.questionCount} correct. You need {result.passingPercent}% to pass.{result.timedOut && " Time ran out, so your saved answers were graded."}</p>
-      <div className="button-row">
+        <p>{result.correctCount} of {result.questionCount} correct. You need {result.passingPercent}% to pass.{result.timedOut && " Time ran out, so your saved answers were graded."}</p>
+        <p>{assessmentTitle(result.lessonTitle)}, attempt {result.number}, in {result.courseTitle}</p>
+        <div className="button-row">
         {again
           ? <Link className="primary-button" href={`/assessments/${result.assessmentId}`}>Try again</Link>
-          : result.assessmentPassed && <a className="primary-button" href={result.lessonTitle ? `/learn/${result.slug}` : `/learn?finished=${result.slug}`}>{result.lessonTitle ? "Continue the course" : "Back to my learning"}</a>}
-        <Link className="secondary-button" href={result.assessmentPassed || !again ? `/assessments/${result.assessmentId}` : "/learn"}>{result.assessmentPassed || !again ? "All attempts" : "My learning"}</Link>
-      </div>
+          : result.assessmentPassed && (result.lessonId
+            ? <a className="primary-button" href={`/learn/${result.slug}`}>Continue the course</a>
+            : <><Link className="primary-button" href="/certificates">Get your certificate</Link><a className="secondary-button" href={`/learn?finished=${result.slug}`}>Back to my learning</a></>)}
+          {!result.assessmentPassed && <Link className="secondary-button" href={result.lessonId ? `/courses/${result.slug}/lessons/${result.lessonId}` : `/courses/${result.slug}`}>{result.lessonId ? "Review the lesson" : "Review the course"}</Link>}
+          <Link className="secondary-button" href={`/assessments/${result.assessmentId}`}>All attempts</Link>
+        </div>
+      </section>
       {!result.assessmentPassed && (again
         ? <p>{attemptsLeft === null ? "You can try as often as you need." : `${plural(attemptsLeft, "attempt")} left.`}</p>
         : <p className="notice notice--attention">You’ve used every attempt. Your instructor can allow another one.</p>)}
@@ -44,7 +47,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
                 const mine = value === question.answer;
                 return (
                   <li key={value} className={`choice${correct ? " choice--correct" : mine ? " choice--wrong" : ""}`}>
-                    <span>{option}</span>{(correct || mine) && <small>{correct ? mine ? "Your answer, correct" : "Correct answer" : "Your answer"}</small>}
+                    {correct ? <Check size={18} aria-hidden /> : mine ? <X size={18} aria-hidden /> : <span className="choice-gap" />}<span>{option}</span>{(correct || mine) && <small>{correct ? mine ? "Your answer, correct" : "Correct answer" : "Your answer"}</small>}
                   </li>
                 );
               })}</ul>
@@ -52,7 +55,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             </section>
           ))}
         </section>
-      ) : result.release === "after_finished" && <p>Correct answers appear once you pass or use every attempt.</p>}
+      ) : result.release === "after_finished" && <p>{attemptsLeft === null ? "Correct answers appear once you pass." : "Correct answers appear once you pass or use every attempt."}</p>}
     </div>
   );
 }

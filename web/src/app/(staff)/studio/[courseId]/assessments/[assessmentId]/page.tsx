@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { assessmentTitle, plural, releaseLabels } from "@/assessments/labels";
 import {
   addQuestionAction, deleteAssessmentAction, deleteQuestionAction, moveQuestionAction, updateAssessmentAction, updateQuestionAction,
@@ -56,20 +56,20 @@ export default async function EditAssessment({ params }: { params: Promise<{ cou
                 <MoveButtons action={moveQuestionAction} values={{ ...values, questionId: question.id }} name={`question ${index + 1}`} first={index === 0} last={index === set.questions.length - 1} />
               </div>
               <p>Correct: {question.options[question.correctOption]}</p>
-              <details className="more"><summary>Edit or delete question {index + 1}</summary>
-                <ActionForm action={updateQuestionAction} values={{ ...values, questionId: question.id }} submit="Save question" buttonClass="secondary-button"><QuestionFields question={question} /></ActionForm>
-                <ActionForm action={deleteQuestionAction} values={{ ...values, questionId: question.id }} submit="Delete question" buttonClass="danger-button" confirm={`Delete question ${index + 1}?`} />
+              <details className="more"><summary><ChevronRight size={16} aria-hidden /><span>Edit or delete question {index + 1}</span></summary>
+                <ActionForm action={updateQuestionAction} values={{ ...values, questionId: question.id }} submit="Save question" buttonClass="secondary-button" guard><QuestionFields question={question} /></ActionForm>
+                <ActionForm action={deleteQuestionAction} values={{ ...values, questionId: question.id }} stays submit="Delete question" buttonClass="danger-button" confirm={`Delete question ${index + 1}?`} />
               </details>
             </section>
           ))}
           <section className="module-editor" aria-labelledby="add-title">
             <h3 id="add-title">New question</h3>
-            <ActionForm action={addQuestionAction} values={values} submit="Add question" clearOnSuccess><QuestionFields /></ActionForm>
+            <ActionForm action={addQuestionAction} values={values} submit="Add question" clearOnSuccess guard><QuestionFields /></ActionForm>
           </section>
         </section>
         <section className="workspace-section">
           <h2>Rules</h2>
-          <ActionForm action={updateAssessmentAction} values={values} submit="Save rules" buttonClass="secondary-button">
+          <ActionForm action={updateAssessmentAction} values={values} submit="Save rules" buttonClass="secondary-button" guard>
             <Field label="Passing score (%)" name="passingPercent" type="number" min={1} max={100} defaultValue={set.passingPercent} required />
             <Field label="Time limit in minutes" name="timeLimitMinutes" type="number" min={1} max={600} defaultValue={set.timeLimitMinutes ?? ""} hint="Leave empty for no limit." />
             <Field label="Attempts" name="maxAttempts" type="number" min={1} max={100} defaultValue={set.maxAttempts ?? ""} hint="Leave empty for unlimited. You can allow a learner one more later." />

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { authClient, authMessage } from "@/auth/client";
 import { withNext } from "@/auth/paths";
 import { Field, FormMessage, SubmitButton } from "./form";
+import { tabsKey } from "./open-tabs";
 
 type Failure = { code?: string; status: number };
 
@@ -173,7 +174,7 @@ export function ProfileForm({ name }: { name: string }) {
     <form onSubmit={onSubmit} className="stack">
       <Field label="Name" name="name" autoComplete="name" defaultValue={name} maxLength={80} required />
       <FormMessage error={failure ? authMessage(failure) : undefined} ok={saved ? "Name saved" : undefined} />
-      <SubmitButton pending={pending}>Save name</SubmitButton>
+      <SubmitButton pending={pending} className="secondary-button">Save name</SubmitButton>
     </form>
   );
 }
@@ -192,7 +193,7 @@ export function ChangePasswordForm() {
       <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" required />
       <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters. This signs out your other devices." required />
       <FormMessage error={failure ? authMessage(failure) : undefined} ok={saved ? "Password changed" : undefined} />
-      <SubmitButton pending={pending}>Change password</SubmitButton>
+      <SubmitButton pending={pending} className="secondary-button">Change password</SubmitButton>
     </form>
   );
 }
@@ -204,7 +205,10 @@ export function SignOutForms() {
       if (error) return error;
     }
     const { error } = await authClient.signOut();
-    if (!error) window.location.assign("/");
+    if (!error) {
+      try { sessionStorage.removeItem(tabsKey); } catch { /* Nothing was stored. */ }
+      window.location.assign("/");
+    }
     return error;
   };
   const here = useSubmit(leave(false));

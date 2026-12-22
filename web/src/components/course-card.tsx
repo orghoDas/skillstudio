@@ -1,36 +1,30 @@
 import Link from "next/link";
-import { ArrowUpRight, Braces, Clock3, Database, Layers3, Server } from "lucide-react";
+import { Braces, Database, Layers3, Server } from "lucide-react";
 import { formatDuration, formatLevel } from "@/catalog/filters";
 import type { PublicCourseCard } from "@/catalog/public-catalog";
+import { CourseMap, describeStructure } from "./course-map";
 
-const artIcons = { terminal: Braces, design: Layers3, data: Database, cloud: Server };
+const icons = { terminal: Braces, design: Layers3, data: Database, cloud: Server };
 
-export function CourseArtwork({ artwork }: { artwork: PublicCourseCard["artwork"] }) {
-  const Icon = artIcons[artwork];
-  return (
-    <div className={`course-art course-art--${artwork}`} aria-hidden>
-      <span className="art-outline art-outline--outer" />
-      <span className="art-outline art-outline--inner" />
-      <Icon className="art-glyph" strokeWidth={1.2} />
-    </div>
-  );
+export function CourseIcon({ artwork }: { artwork: PublicCourseCard["artwork"] }) {
+  const Icon = icons[artwork];
+  return <Icon size={16} aria-hidden />;
 }
 
-export function CourseCard({ course }: { course: PublicCourseCard }) {
+export function CourseRow({ course }: { course: PublicCourseCard }) {
   return (
-    <article className="course-card">
-      <Link className="course-link" href={`/courses/${course.slug}`}>
-        <CourseArtwork artwork={course.artwork} />
-        <div className="course-info">
-          <p className="course-topic">{course.categoryName}</p>
-          <h3>{course.title} <ArrowUpRight size={19} aria-hidden /></h3>
-          <p className="course-summary">{course.summary}</p>
-          <div className="course-meta">
-            <span>{formatLevel(course.level)}</span>
-            <span><Clock3 size={14} aria-hidden />{formatDuration(course.durationMinutes)}</span>
-          </div>
-        </div>
-      </Link>
+    <article className="course-row">
+      <CourseMap structure={course.structure} />
+      <div>
+        <h3><Link href={`/courses/${course.slug}`}>{course.title}</Link></h3>
+        <p>{course.summary}</p>
+        <p className="course-contents">{describeStructure(course.structure)}</p>
+      </div>
+      <ul className="course-facts">
+        <li>{course.categoryName}</li>
+        <li>{formatLevel(course.level)}</li>
+        <li>{formatDuration(course.durationMinutes)}</li>
+      </ul>
     </article>
   );
 }

@@ -15,7 +15,7 @@ export function CourseFields({ categories, values, topicLocked }: { categories: 
           ? <><input type="hidden" name="categoryId" value={values?.categoryId} /><div className="field"><span className="field-label">Topic</span><p>{categories.find((category) => category.id === values?.categoryId)?.name}</p></div></>
           : <Select label="Topic" name="categoryId" defaultValue={values?.categoryId} options={categories.map(({ id, name }) => [id, name])} />}
         <Select label="Level" name="level" defaultValue={values?.level} options={Object.entries(levelLabels)} />
-        <Select label="Cover" name="artwork" defaultValue={values?.artwork} options={artworkOptions} />
+        <Select label="Icon" name="artwork" defaultValue={values?.artwork} options={artworkOptions} />
       </div>
     </>
   );

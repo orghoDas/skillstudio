@@ -29,7 +29,7 @@ export default async function Review({ params }: { params: Promise<{ versionId: 
       <Link href="/ops/reviews" className="text-link"><ArrowLeft size={17} aria-hidden /> Course reviews</Link>
       <div>
         <h1>{version.title}</h1>
-        <p className="status-line">{review.owner ?? "Unassigned"} · {review.category} · {formatLevel(version.level)} · {formatDuration(version.durationMinutes)} · {version.number === 1 ? "First version" : `Revision ${version.number}`}</p>
+        <p className="status-line">{review.owner ?? "Unassigned"} · {review.category} · {formatLevel(version.level)} · {formatDuration(version.durationMinutes)} · Version {version.number}</p>
       </div>
       <VersionContent version={version} modules={modules} sets={sets} />
       {!staff.permissions.has("reviews_decide") ? <p className="notice">You can read reviews but not decide them.</p>

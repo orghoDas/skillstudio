@@ -150,7 +150,7 @@ export async function readResult(userId: string, attemptId: string) {
     // An attempt in progress hides the answers again.
     const released = attempts.every((item) => item.submittedAt) && answersReleased(assessment.answerRelease, passed, attemptsLeft);
     return {
-      open: false, assessmentId: assessment.id, slug, courseTitle, lessonTitle, assessmentPassed: passed, attemptsLeft,
+      open: false, assessmentId: assessment.id, slug, courseTitle, lessonTitle, lessonId: assessment.lessonId, assessmentPassed: passed, attemptsLeft,
       number: attempt.number, passed: attempt.passed!, correctCount: attempt.correctCount!, questionCount: attempt.questionCount!,
       passingPercent: assessment.passingPercent, timedOut: attempt.deadline?.getTime() === attempt.submittedAt.getTime(), release: assessment.answerRelease,
       review: released ? (await questionsOf(tx, assessment.id)).map(({ id, prompt, options, correctOption, explanation }) =>

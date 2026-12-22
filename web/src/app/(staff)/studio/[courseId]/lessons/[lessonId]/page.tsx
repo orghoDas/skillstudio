@@ -23,8 +23,8 @@ export default async function EditLesson({ params }: { params: Promise<{ courseI
       <Link href={`/studio/${courseId}`} className="text-link"><ArrowLeft size={17} aria-hidden /> {version.title}</Link>
       <h1>{lesson.title}</h1>
       <div className="editor-layout">
-        <section className="workspace-section">
-          <ActionForm action={updateLessonAction} values={values} submit="Save lesson">
+        <div className="workspace-section">
+          <ActionForm action={updateLessonAction} values={values} submit="Save lesson" guard>
             <Field label="Title" name="title" defaultValue={lesson.title} maxLength={140} required />
             <div className="field-row">
               <Select label="Type" name="kind" defaultValue={lesson.kind} options={[["article", "Article"], ["video", "Video"]]} />
@@ -41,7 +41,7 @@ export default async function EditLesson({ params }: { params: Promise<{ courseI
               : <ActionForm action={addAssessmentAction} values={values} submit="Add a quiz" buttonClass="secondary-button" />}
           </section>
           <ActionForm action={deleteLessonAction} values={values} submit="Delete lesson" buttonClass="danger-button" confirm={`Delete “${lesson.title}”?`} />
-        </section>
+        </div>
         <section className="workspace-section preview-panel" aria-labelledby="preview-title">
           <h2 id="preview-title">Saved preview</h2>
           {lesson.body || lesson.videoUrl ? <LessonContent {...lesson} /> : <p>Save the lesson to see it as learners will.</p>}

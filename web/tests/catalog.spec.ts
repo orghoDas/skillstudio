@@ -5,9 +5,9 @@ test("search finds published courses and links to course details", async ({ page
   await expect(page.getByRole("heading", { name: "Learn by building." })).toBeVisible();
   const search = page.getByRole("search", { name: "Course search" });
   await search.getByRole("searchbox").fill("TypeScript");
-  await search.getByRole("button", { name: "Search" }).click();
+  await search.getByRole("button", { name: "Find a course" }).click();
   await expect(page.getByRole("heading", { name: "1 course matching “TypeScript”" })).toBeVisible();
-  await page.getByRole("link", { name: /TypeScript for Real Projects/ }).click();
+  await page.getByRole("main").getByRole("link", { name: "TypeScript for Real Projects" }).click();
   await expect(page.getByRole("heading", { name: "TypeScript for Real Projects" })).toBeVisible();
   await expect(page.getByText("Unions and narrowing")).toBeVisible();
   const response = await page.request.get(page.url());
@@ -53,12 +53,22 @@ test("navigation and catalog fit a narrow mobile viewport", async ({ page }) => 
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Find a course" })).toBeVisible();
   await page.getByRole("link", { name: "View all courses" }).click();
   await expect(page.getByRole("heading", { name: "Course catalog", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   for (const control of await page.locator("main a:visible, header a:visible, button:visible, select:visible").all()) {
-    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // A course title's link covers its whole row, so the row is what a finger hits.
+    const row = control.locator("xpath=ancestor::article[contains(@class, 'course-row')]");
+    const target = await row.count() ? row : control;
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  for (const row of await page.locator(".course-row").all()) {
+    await row.scrollIntoViewIfNeeded();
+    expect(await row.evaluate((element) => {
+      const { left, bottom } = element.getBoundingClientRect();
+      return document.elementFromPoint(left + 4, bottom - 8)?.closest("a")?.getAttribute("href") ?? null;
+    })).toMatch(/^\/courses\//);
   }
   for (const field of await page.locator("select, input[type=search]").all()) {
     await expect(field).toHaveCSS("font-size", "16px");

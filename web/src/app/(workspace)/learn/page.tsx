@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { plural } from "@/assessments/labels";
 import { requireUser } from "@/auth/session";
 import type { SearchParams } from "@/catalog/filters";
-import { CourseArtwork } from "@/components/course-card";
-import { listLearning } from "@/learning/service";
+import { ContinueCourse } from "@/components/continue-course";
+import { Progress } from "@/components/progress";
+import { courseProgress, listLearning } from "@/learning/service";
 
 export const metadata: Metadata = { title: "My learning" };
-
-type Item = Awaited<ReturnType<typeof listLearning>>[number];
-
-function Progress({ course }: { course: Item }) {
-  return (
-    <div className="progress">
-      <progress max={Math.max(course.total, 1)} value={course.completed} aria-label={`${course.title} progress`} />
-      <span>{course.completed} of {course.total} lessons</span>
-    </div>
-  );
-}
 
 export default async function Learning({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const user = await requireUser();
@@ -31,17 +22,14 @@ export default async function Learning({ searchParams }: { searchParams: Promise
   return (
     <div className="shell workspace-page">
       <h1>My learning</h1>
-      {justFinished && <p className="notice" role="status">You finished {justFinished.title}. Nice work. <Link href="/certificates" className="text-link">Get your certificate</Link></p>}
-      {current && (
-        <section className="continue" aria-labelledby="continue-title">
-          <CourseArtwork artwork={current.artwork} />
-          <div>
-            <h2 id="continue-title">{current.title}</h2>
-            <Progress course={current} />
-            <a className="primary-button" href={`/learn/${current.slug}`}>Continue learning <ArrowRight size={17} aria-hidden /></a>
-          </div>
+      {justFinished && (
+        <section className="triumph" role="status">
+          <h2>You finished {justFinished.title}.</h2>
+          <p>All {plural(justFinished.total, "lesson")} are done. Your certificate is ready.</p>
+          <Link href="/certificates" className="primary-button">Get your certificate <ArrowRight size={17} aria-hidden /></Link>
         </section>
       )}
+      {current && <ContinueCourse course={current} progress={await courseProgress(current)} />}
       {all.length === 0 && (
         <div className="empty"><p>You haven’t enrolled in a course yet. Every course is free.</p><Link href="/courses" className="text-link">Browse courses <ArrowRight size={16} aria-hidden /></Link></div>
       )}
@@ -53,6 +41,7 @@ export default async function Learning({ searchParams }: { searchParams: Promise
               <li key={course.slug}>
                 <a href={`/learn/${course.slug}`}>{course.title}</a>
                 <Progress course={course} />
+                {course.status === "completed" && <Link className="inline-link" href="/certificates" aria-label={`Certificate for ${course.title}`}>Certificate</Link>}
               </li>
             ))}
           </ul>

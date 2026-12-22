@@ -1,38 +1,43 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
-import { ArrowUpRight, Terminal } from "lucide-react";
-import { SiteNav } from "@/components/site-nav";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "SkillStudio — Course catalog", template: "%s | SkillStudio" },
-  description: "Explore free courses in development, design, data, and infrastructure.",
-};
+const code = localFont({
+  src: [{ path: "../fonts/jetbrains-mono-latin.woff2", style: "normal" }],
+  weight: "100 800", variable: "--font-code", display: "swap", fallback: ["ui-monospace", "Menlo", "Consolas", "monospace"], adjustFontFallback: false,
+});
+// Loaded only when a page uses them.
+const codeItalic = localFont({
+  src: [{ path: "../fonts/jetbrains-mono-italic-latin.woff2", style: "italic" }],
+  weight: "100 800", variable: "--font-code-italic", display: "swap", preload: false, adjustFontFallback: false,
+});
+const codeExtended = localFont({
+  src: [{ path: "../fonts/jetbrains-mono-latin-ext.woff2", style: "normal" }],
+  weight: "100 800", variable: "--font-code-extended", display: "swap", preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" }],
+});
+
+const description = "Free courses for people who work in tech. Learn development, design, data and infrastructure, and earn a certificate anyone can verify.";
+
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL) : undefined,
+    title: { default: "SkillStudio: learn by building", template: "%s | SkillStudio" },
+    description,
+    openGraph: { siteName: "SkillStudio", type: "website", locale: "en" },
+    twitter: { card: "summary_large_image" },
+  };
+}
+
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${code.variable} ${codeItalic.variable} ${codeExtended.variable}`}>
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
-        <header className="site-header">
-          <div className="shell header-inner">
-            <Link href="/" className="brand" aria-label="SkillStudio home">
-              <span className="brand-mark"><Terminal size={18} aria-hidden /></span>
-              <span className="brand-name">SkillStudio</span>
-            </Link>
-            <SiteNav />
-          </div>
-        </header>
-        <main id="main" tabIndex={-1}>{children}</main>
-        <footer className="site-footer">
-          <div className="shell footer-inner">
-            <Link href="/" className="brand">SkillStudio</Link>
-            <Link href="/verify" className="nav-link">Verify a certificate</Link>
-            <Link href="/courses" className="nav-link">Course catalog <ArrowUpRight size={15} aria-hidden /></Link>
-          </div>
-        </footer>
+        <SiteFrame>{children}</SiteFrame>
       </body>
     </html>
   );

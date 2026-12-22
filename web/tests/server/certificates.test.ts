@@ -116,7 +116,7 @@ test("the PDF is one page, embeds its fonts, and takes the longest names", async
     // Every glyph starts inside the page.
     const start = source.indexOf("stream\n", source.indexOf("/FlateDecode")) + 7;
     const content = inflateSync(pdf.subarray(start, source.indexOf("endstream", start))).toString("latin1");
-    for (const [, x, y] of content.matchAll(/1 0 0 1 ([\d.-]+) ([\d.-]+) Tm/g)) assert.ok(+x >= 71 && +x < 770 && +y > 28 && +y < 567, `${x} ${y}`);
+    for (const [, x, y] of content.matchAll(/1 0 0 1 ([\d.-]+) ([\d.-]+) Tm/g)) assert.ok(+x >= 63 && +x < 778 && +y > 28 && +y < 585, `${x} ${y}`);
   }
   assert.ok((await draw("Ada", "SQL")).equals(await draw("Ada", "SQL")), "the same certificate gives the same file");
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import { Bookmark, Check, Heart } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { bookmarkAction, completeLessonAction, enrollAction, saveNoteAction, wishlistAction } from "@/learning/actions";
 import { FormMessage, SubmitButton } from "./form";
+import { saveKey, useUnsavedForm } from "./unsaved";
 
 export function EnrollForm({ slug }: { slug: string }) {
   const [state, action] = useActionState(enrollAction, {});
@@ -55,16 +56,19 @@ export function NoteForm({ lessonId, note }: { lessonId: string; note: string })
   const [state, action] = useActionState(saveNoteAction, {});
   // Controlled, because React resets uncontrolled fields after an action.
   const [body, setBody] = useState(note);
+  const form = useRef<HTMLFormElement>(null);
+  const dirty = useUnsavedForm(form, true, state.ok ? state : null);
   return (
-    <form action={action} className="stack">
+    <form ref={form} action={action} className="stack" onKeyDown={saveKey}>
       <input type="hidden" name="lessonId" value={lessonId} />
       <div className="field">
         <label htmlFor="lesson-note">Your notes</label>
         <textarea id="lesson-note" name="body" rows={6} maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)} aria-describedby="lesson-note-hint" />
         <p id="lesson-note-hint" className="hint">Only you can see these.</p>
       </div>
-      <FormMessage {...state} />
       <SubmitButton className="secondary-button">Save note</SubmitButton>
+      {dirty && <p className="unsaved">Unsaved changes</p>}
+      <FormMessage {...(dirty && state.ok ? {} : state)} />
     </form>
   );
 }

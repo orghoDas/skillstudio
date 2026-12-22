@@ -6,6 +6,7 @@ import {
   courseModules, courses, courseVersions, enrollments, lessonBookmarks, lessonCompletions, lessonNotes, lessons, wishlistItems,
 } from "@/db/schema";
 import { assessmentStates } from "@/assessments/state";
+import { loadStructures } from "@/catalog/structure";
 import { isId } from "@/forms/fields";
 import { resumeLesson, unlockedLessons } from "./progression";
 
@@ -241,9 +242,10 @@ export async function listLearning(userId: string) {
     last: max(lessonCompletions.completedAt).as("last"),
   }).from(lessonCompletions).groupBy(lessonCompletions.enrollmentId).as("done_lessons");
   return db.select({
+    enrollmentId: enrollments.id,
+    versionId: enrollments.versionId,
     slug: courses.slug,
     title: courseVersions.title,
-    artwork: courseVersions.artwork,
     status: enrollments.status,
     total: sql<number>`coalesce(${totals.total}, 0)`.mapWith(Number),
     completed: sql<number>`coalesce(${done.done}, 0)`.mapWith(Number),
@@ -254,6 +256,19 @@ export async function listLearning(userId: string) {
     .leftJoin(done, eq(done.enrollmentId, enrollments.id))
     .where(and(eq(enrollments.userId, userId), openEnrollment))
     .orderBy(desc(sql`coalesce(${done.last}, ${enrollments.enrolledAt})`));
+}
+
+type Learning = Awaited<ReturnType<typeof listLearning>>[number];
+
+/** The shape of one enrolled course, which lessons are done, and what comes next. */
+export async function courseProgress({ versionId, enrollmentId }: Pick<Learning, "versionId" | "enrollmentId">) {
+  const db = database();
+  const structure = (await loadStructures(db, [versionId])).get(versionId)!;
+  const done = await completedLessons(db, enrollmentId);
+  const { exam } = await assessmentStates(db, versionId, enrollmentId);
+  const steps = structure.modules.flatMap((module) => module.lessons);
+  const lessonsDone = steps.every((step) => done.has(step.id));
+  return { structure, done, examPassed: exam?.passed ?? false, next: lessonsDone ? null : resumeLesson(steps, done) ?? null };
 }
 
 export async function listSaved(userId: string) {

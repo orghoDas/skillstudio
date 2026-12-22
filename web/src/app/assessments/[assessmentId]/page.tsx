@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ArrowLeft } from "lucide-react";
 import { startAttemptAction } from "@/assessments/actions";
 import { assessmentTitle, plural } from "@/assessments/labels";
@@ -11,12 +12,18 @@ import { SafeMarkdown } from "@/components/lesson-content";
 import { TakeForm } from "@/components/take-form";
 import { formatTime } from "@/staff/labels";
 
-export const metadata: Metadata = { title: "Quiz or exam", robots: { index: false } };
+type Props = { params: Promise<{ assessmentId: string }> };
 
-export default async function AssessmentPage({ params }: { params: Promise<{ assessmentId: string }> }) {
-  const user = await requireUser();
+const load = cache(async (assessmentId: string) => readAssessment((await requireUser()).id, assessmentId));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const assessment = await load((await params).assessmentId);
+  return { title: assessment ? assessmentTitle(assessment.lessonTitle) : "Page unavailable", robots: { index: false } };
+}
+
+export default async function AssessmentPage({ params }: Props) {
   const { assessmentId } = await params;
-  const assessment = await readAssessment(user.id, assessmentId);
+  const assessment = await load(assessmentId);
   if (!assessment) notFound();
   const { slug, courseTitle, lessonTitle, lessonId, unlocked, passed, attemptsLeft, open, attempts, timeLimitMinutes } = assessment;
   const title = assessmentTitle(lessonTitle);
@@ -24,7 +31,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ ass
   if (open) {
     return (
       <div className="shell workspace-page assessment-page">
-        <div><p className="course-topic">{courseTitle}</p><h1>{title}</h1></div>
+        <div><h1>{title}</h1><p className="status-line">{courseTitle}</p></div>
         <TakeForm key={open.id} attemptId={open.id} remainingMs={open.remainingMs} answers={open.answers}
           questions={open.questions.map((question) => ({ ...question, prompt: <SafeMarkdown>{question.prompt}</SafeMarkdown> }))} />
       </div>
@@ -36,8 +43,8 @@ export default async function AssessmentPage({ params }: { params: Promise<{ ass
       {lessonId
         ? <Link href={`/courses/${slug}/lessons/${lessonId}`} className="text-link"><ArrowLeft size={17} aria-hidden /> Back to the lesson</Link>
         : <Link href="/learn" className="text-link"><ArrowLeft size={17} aria-hidden /> My learning</Link>}
-      <div><p className="course-topic">{courseTitle}</p><h1>{title}</h1></div>
-      {passed ? <><p className="notice">You passed.</p><a className="primary-button" href={`/learn/${slug}`}>Back to the course</a></>
+      <div><h1>{title}</h1><p className="status-line">{courseTitle}</p></div>
+      {passed ? <><p className="notice"><strong>You passed.</strong></p><a className="primary-button" href={`/learn/${slug}`}>Back to the course</a></>
         : !unlocked ? <><p className="notice">{lessonId ? "Finish the lessons before this one first." : "Finish every lesson to open the final exam."}</p><a className="primary-button" href={`/learn/${slug}`}>Go to your next lesson</a></>
         : (
           <>

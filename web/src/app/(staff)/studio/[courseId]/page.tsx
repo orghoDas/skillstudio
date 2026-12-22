@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import {
   addLessonAction, addModuleAction, archiveAction, deleteDraftAction, deleteModuleAction, moveLessonAction, moveModuleAction,
   renameModuleAction, reviseAction, submitAction, updateDetailsAction, withdrawAction,
@@ -63,7 +63,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
           <ul className="row-list">{stuck.map((row) => (
             <li key={`${row.assessmentId}${row.enrollmentId}`}>
               <div><strong>{row.learner}</strong> <span>{row.lessonTitle ? `Quiz: ${row.lessonTitle}` : "Final exam"} · {row.attempts} {row.attempts === 1 ? "attempt" : "attempts"}{row.bestCorrect !== null && `, best ${row.bestCorrect} of ${row.questionCount}`}</span></div>
-              <ActionForm action={allowAttemptAction} values={{ ...values, assessmentId: row.assessmentId, enrollmentId: row.enrollmentId }} submit="Allow another attempt" label={`Allow ${row.learner} another attempt`} buttonClass="secondary-button" />
+              <ActionForm action={allowAttemptAction} values={{ ...values, assessmentId: row.assessmentId, enrollmentId: row.enrollmentId }} stays submit="Allow another attempt" label={`Allow ${row.learner} another attempt`} buttonClass="secondary-button" />
             </li>
           ))}</ul>
         </section>
@@ -83,7 +83,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
                   {module.lessons.map((lesson, position) => (
                     <li key={lesson.id}>
                       <div><Link href={`/studio/${courseId}/lessons/${lesson.id}`}>{lesson.title}</Link>
-                      <span>{lesson.kind === "video" ? "Video" : "Article"}{lesson.isPreview && ", preview"}{sets.some((set) => set.lessonId === lesson.id) && ", quiz"} · {lesson.durationMinutes} min</span></div>
+                      <span>{lesson.kind === "video" ? "Video" : "Article"}{lesson.isPreview && ", preview"}{sets.some((set) => set.lessonId === lesson.id) && ", quiz"} · {formatDuration(lesson.durationMinutes)}</span></div>
                       <MoveButtons action={moveLessonAction} values={{ ...values, lessonId: lesson.id }} name={lesson.title} first={position === 0} last={position === module.lessons.length - 1} />
                     </li>
                   ))}
@@ -91,15 +91,15 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
                 <ActionForm action={addLessonAction} values={{ ...values, moduleId: module.id }} className="add-row" submit="Add lesson" buttonClass="secondary-button">
                   <input name="title" aria-label={`New lesson in ${module.title}`} placeholder="Lesson title" maxLength={140} required />
                 </ActionForm>
-                <details className="more"><summary>Rename or delete module</summary>
-                  <ActionForm action={renameModuleAction} values={{ ...values, moduleId: module.id }} className="add-row" submit="Rename" buttonClass="secondary-button">
+                <details className="more"><summary><ChevronRight size={16} aria-hidden />Rename or delete module</summary>
+                  <ActionForm action={renameModuleAction} values={{ ...values, moduleId: module.id }} stays className="add-row" submit="Rename" buttonClass="secondary-button">
                     <input name="title" aria-label={`Rename ${module.title}`} defaultValue={module.title} maxLength={140} required />
                   </ActionForm>
-                  <ActionForm action={deleteModuleAction} values={{ ...values, moduleId: module.id }} submit="Delete module" buttonClass="danger-button" confirm={`Delete “${module.title}” and its ${module.lessons.length} lessons?`} />
+                  <ActionForm action={deleteModuleAction} values={{ ...values, moduleId: module.id }} stays submit="Delete module" buttonClass="danger-button" confirm={`Delete “${module.title}” and its ${module.lessons.length} lessons?`} />
                 </details>
               </section>
             ))}
-            <ActionForm action={addModuleAction} values={values} className="add-row" submit="Add module" buttonClass="secondary-button" clearOnSuccess>
+            <ActionForm action={addModuleAction} values={values} stays className="add-row" submit="Add module" buttonClass="secondary-button" clearOnSuccess>
               <input name="title" aria-label="New module" placeholder="Module title" maxLength={140} required />
             </ActionForm>
             <section className="module-editor" aria-labelledby="exam-title">
@@ -113,7 +113,7 @@ export default async function EditCourse({ params }: { params: Promise<{ courseI
           <div className="workspace-section">
             <section className="workspace-section">
               <h2>Details</h2>
-              <ActionForm action={updateDetailsAction} values={values} submit="Save details" buttonClass="secondary-button">
+              <ActionForm action={updateDetailsAction} values={values} submit="Save details" buttonClass="secondary-button" guard>
                 <CourseFields categories={await listCategories()} values={{ ...version, categoryId: course.categoryId }} topicLocked={course.status !== "draft"} />
               </ActionForm>
             </section>
