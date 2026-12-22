@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, SlidersHorizontal } from "lucide-react";
 import { catalogHref, levelLabels, parseFilters, type SearchParams } from "@/catalog/filters";
 import { listCatalog } from "@/catalog/public-catalog";
 import { CourseCard } from "@/components/course-card";
@@ -20,10 +20,12 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         <Search initial={filters.query} />
       </header>
       <div className="catalog-layout">
-        <aside className="filters" aria-label="Course filters">
-          <div className="filter-heading">
+        <button type="button" className="secondary-button sheet-button" popoverTarget="filters"><SlidersHorizontal size={16} aria-hidden /> Filters</button>
+        <aside id="filters" popover="auto" className="filters sheet" aria-label="Course filters">
+          <div className="filter-heading sheet-heading">
             <h2>Filters</h2>
             <Link href={catalogHref(parseFilters({ q: filters.query }))}>Reset filters</Link>
+            <button type="button" className="text-button sheet-button" popoverTarget="filters" popoverTargetAction="hide">Close</button>
           </div>
           <form action="/courses" key={catalogHref(filters)}>
             {filters.query && <input type="hidden" name="q" value={filters.query} />}
