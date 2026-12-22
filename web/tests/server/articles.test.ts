@@ -156,7 +156,7 @@ test("a new author is reviewed, one article at a time, and becomes trusted on ap
   const empty = await service.createArticle(author, { title: "Empty", topicId: await topicId() });
   await refuses(service.publishDraft(author, empty), /Add a summary\. Add at least one section\./);
   await service.addSection(author, empty, "Blank");
-  await refuses(service.publishDraft(author, empty), /Write the section “Blank”/);
+  await refuses(service.publishDraft(author, empty), /“Blank”: Write something/);
 
   const [article, other] = [await submitted(author), await draft(author)];
   await refuses(service.publishDraft(author, other.id), /already have an article in review/);

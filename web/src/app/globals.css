@@ -241,7 +241,7 @@ details[open] > summary > svg:first-child { rotate: 90deg; }
 .danger-button { border: 1px dashed var(--white); background: var(--bg); color: var(--white); }
 .danger-button:hover { border-style: solid; background: var(--white); color: #000; }
 button:active:enabled, a:is(.primary-button, .secondary-button):active { translate: 0 1px; }
-button:disabled { opacity: .55; cursor: not-allowed; }
+button:is(:disabled, [aria-disabled=true]) { opacity: .55; cursor: not-allowed; }
 button[aria-busy=true] { cursor: progress; }
 .text-button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--white); text-decoration: underline; }
 .icon-button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--text); }
@@ -507,6 +507,32 @@ td a { color: var(--white); font-weight: 700; text-decoration: underline; }
 .report-check .table-scroll { border-width: 1px 0 0; }
 .report-check td { overflow-wrap: anywhere; }
 
+/* Writing a section: the text on the left, what readers will see on the right. */
+.section-rows { counter-reset: section; }
+.section-rows li::before { counter-increment: section; content: counter(section); flex: none; width: 3ch; color: var(--muted); }
+.section-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; color: var(--muted); }
+.section-links > a:first-child { margin-right: auto; }
+.writing-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.writing-pane, .section-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-content: start; justify-items: start; }
+.section-editor { width: 100%; }
+.section-editor > :empty { display: none; }
+.writing-box { width: 100%; min-width: 0; border: 1px solid var(--edge); background: var(--panel); }
+.writing-box:focus-within { border-color: var(--white); }
+.writing-tools { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.writing-tools[hidden] { display: none; }
+.writing-tools button { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .3rem .9rem; border: 0; background: none; color: var(--text); }
+.writing-tools button:hover, .writing-tools button[aria-expanded=true] { background: var(--raised); color: var(--white); }
+.writing-tools :focus-visible { outline-offset: -3px; }
+.field .writing-box textarea { display: block; font-variant-ligatures: none; height: max(18rem, 100dvh - 36rem); border: 0; background: none; line-height: 1.65; tab-size: 2; scrollbar-width: thin; }
+.field .writing-box textarea:focus-visible { outline-offset: -2px; }
+.writing-status { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; padding: .45rem .9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
+.writing-status > :last-child { margin-left: auto; }
+.writing-problems { display: grid; gap: .6rem; }
+.writing-problems h2, .writing-layout .preview-panel > h2 { font-size: 1.0625rem; }
+.writing-problems .text-button { font-weight: 700; }
+.writing-layout .preview-panel { min-width: 0; }
+.writing-layout .preview-panel > :not(h2) { margin-top: 1rem; }
+
 /* Quizzes and exams */
 .facts { display: grid; gap: .5rem; margin: 0; padding: 0 0 0 2ch; list-style: "- "; }
 .exam-bar {
@@ -555,8 +581,8 @@ li.choice { border-color: var(--line); color: var(--muted); }
 /* Reading a lesson or sitting an exam puts the catalog away. */
 @media (min-width: 68em) {
   .menu-button, .sheet-button, .icon-button.sheet-button, .explorer .sheet-heading, .menu-links { display: none; }
-  body:has(.lesson-layout, .exam-bar) { grid-template-columns: 0 minmax(0, 1fr); }
-  body:has(.lesson-layout, .exam-bar) .explorer { display: none; }
+  body:has(.lesson-layout, .exam-bar, .writing-layout) { grid-template-columns: 0 minmax(0, 1fr); }
+  body:has(.lesson-layout, .exam-bar, .writing-layout) .explorer { display: none; }
   body:has(.exam-bar) .tabs { display: none; }
 }
 @media (max-width: 84em) {
@@ -590,7 +616,7 @@ li.choice { border-color: var(--line); color: var(--muted); }
   .tree a, .tree summary, .tree .locked { min-height: 2.75rem; }
   .status-bar { position: static; padding: .4rem var(--pad); }
   .status-bar a { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  .lesson-layout, .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .lesson-layout, .editor-layout, .writing-layout { grid-template-columns: minmax(0, 1fr); }
   .course-page { display: block; }
   .course-panel .course-map { max-width: 15rem; }
   .course-panel { position: static; min-height: 0; grid-template-columns: minmax(0, 1fr); padding: 2rem var(--pad) 0; border: 0; }

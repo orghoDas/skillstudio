@@ -73,12 +73,14 @@ Lesson text is Markdown, including tables and highlighted code blocks. Raw HTML 
 
 ## Article content
 
-Articles are being built and will replace courses. A published section is at `/articles/<article>/<section>`, but there is no writing page yet.
+Articles are being built and will replace courses. Anyone signed in can write under **Write** (`/write`), after setting up a public profile. A published section is at `/articles/<article>/<section>`. Lists, search and the staff review page come later, so for now a new author's article waits in review.
+
+The editor saves about a second after typing stops. The saved text comes back as the preview, drawn by the same code readers get. If a save fails, the text stays in the page and the editor tries again. If the section was changed in another tab, it refuses to overwrite it.
 
 Sections are Markdown with these additions:
 
 - **Code:** ` ```ts title="cache.ts" {3-5} ` adds a title and marks lines.
-- **Diagrams:** a ` ```mermaid title="…" alt="…" ` block becomes a picture: flowchart, sequence, class, state, entity relationship, architecture, Gantt, timeline, mind map or git graph. It is drawn on the server the first time it's needed and kept in the `diagrams` table. Upgrading Mermaid doesn't change drawings that are already saved.
+- **Diagrams:** a ` ```mermaid title="…" alt="…" ` block becomes a picture: flowchart, sequence, class, state, entity relationship, architecture, Gantt, timeline, mind map or git graph. It is drawn on the server the first time it's needed and kept in the `diagrams` table. Upgrading Mermaid doesn't change the drawings of published articles. Drawings that only drafts used are cleared after a week and redrawn if needed.
 - **Math:** `$$…$$`, in a sentence or on its own lines. A single `$` is an ordinary dollar sign.
 - **Images:** `![description](/images/<id> "caption")`, for images uploaded to that article. Images from other sites aren't loaded.
 
@@ -100,6 +102,7 @@ Each course in the studio has a Reports page with learners, completion, lesson p
 | `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
 | `/certificates`, `/certificates/[certificateId]/pdf` | Signed in | Only the user's own certificates, for finished courses. |
 | `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
+| `/write/*` and `src/articles/actions.ts` | Signed in, with a verified email | Only the person's own articles. Every write rechecks ownership and the article's state in its transaction. Others get 404. |
 | `/articles/[slug]/[section]` | Public | Published articles only. Drafts and removed articles return 404. |
 | `/diagrams/[hash].svg`, `/images/[id]` | Public | The address can't be guessed. Each sends its own policy that blocks scripts. Images of a removed article return 404. |
 | `/api/articles/[articleId]/images` | The article's author | Same-origin uploads, 40 every ten minutes and 100 an article. The content is checked and redrawn. |

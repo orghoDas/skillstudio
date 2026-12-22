@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database, type Database } from "@/db/client";
 import { articleImages, articles, articleSections, articleVersions, authorProfiles, topics, users, type trustLevels } from "@/db/schema";
-import { loadDiagrams } from "@/content/diagrams";
+import { keepDiagrams, loadDiagrams } from "@/content/diagrams";
 import { deleteImages } from "@/content/image-store";
 import { imageKey, imageSizes } from "@/content/images";
 import { findMedia } from "@/content/markdown";
@@ -174,30 +174,42 @@ export async function moveSection(userId: string, articleId: string, sectionId: 
   });
 }
 
+export type Problem = { message: string; section?: { id: string; title: string }; line?: number };
+
+/** What still blocks one section, with the line each problem is on. */
+export async function sectionProblems(db: Pick<Database, "select" | "insert">, articleId: string, { id: sectionId, title, body }: Pick<Section, "id" | "title" | "body">) {
+  const problems: Problem[] = [];
+  const add = (message: string, line?: number) => problems.push({ message, line, section: { id: sectionId, title } });
+  if (!body.trim()) add("Write something in this section.");
+  const media = findMedia(body);
+  const [diagrams, images] = [await loadDiagrams(db, media.diagrams.map((item) => item.source)), await imageSizes(db, articleId, media.images.map((item) => item.id))];
+  for (const { source, alt, line } of media.diagrams) {
+    const drawn = diagrams.get(source)!;
+    if ("error" in drawn) add(`Fix the diagram: ${drawn.summary}`, line + (drawn.line ?? 0));
+    if (!alt) add('Describe the diagram with alt="…".', line);
+  }
+  for (const { id, alt, line } of media.images) {
+    if (!id || !images.has(id)) add("Upload this image. Images from other sites aren’t shown.", line);
+    else if (!alt) add("Describe the image between its square brackets.", line);
+  }
+  return problems.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+}
+
 /** What still blocks publishing, in the author's words. */
 export async function publishingProblems(db: Pick<Database, "select" | "insert">, articleId: string, version: { summary: string }, sections: Pick<Section, "id" | "title" | "body">[]) {
-  const problems: { message: string; sectionId?: string; line?: number }[] = [];
+  const problems: Problem[] = [];
   if (!version.summary.trim()) problems.push({ message: "Add a summary." });
   if (!sections.length) problems.push({ message: "Add at least one section." });
-  for (const { id: sectionId, title, body } of sections) {
-    if (!body.trim()) problems.push({ message: `Write the section “${title}”.`, sectionId });
-    const media = findMedia(body);
-    const [diagrams, images] = [await loadDiagrams(db, media.diagrams.map((item) => item.source)), await imageSizes(db, articleId, media.images.map((item) => item.id))];
-    for (const { source, alt, line } of media.diagrams) {
-      const drawn = diagrams.get(source)!;
-      if ("error" in drawn) problems.push({ message: `Fix the diagram on line ${line} of “${title}”.`, sectionId, line });
-      else if (!alt) problems.push({ message: `Describe the diagram on line ${line} of “${title}” with alt="…".`, sectionId, line });
-    }
-    for (const { id, alt, line } of media.images) {
-      if (!id || !images.has(id)) problems.push({ message: `Upload the image on line ${line} of “${title}”. Images from other sites aren’t shown.`, sectionId, line });
-      else if (!alt) problems.push({ message: `Describe the image on line ${line} of “${title}”.`, sectionId, line });
-    }
-  }
+  for (const section of sections) problems.push(...await sectionProblems(db, articleId, section));
   return problems;
 }
 
+/** Names the section, and the line in it, before what is wrong. */
+export const problemText = ({ message, section, line }: Problem) => section ? `“${section.title}”${line ? `, line ${line}` : ""}: ${message}` : message;
+
 const goLive = async (tx: Transaction, article: typeof articles.$inferSelect, versionId: string, now: Date) => {
   await tx.update(articles).set({ status: "published", publishedVersionId: versionId, firstPublishedAt: article.firstPublishedAt ?? now, lastPublishedAt: now }).where(eq(articles.id, article.id));
+  for (const { body } of await sectionsOf(tx, versionId)) await keepDiagrams(tx, findMedia(body).diagrams.map((item) => item.source));
 };
 
 /** Trusted authors go live at once. Everyone else's article goes to review. */
@@ -206,7 +218,7 @@ export async function publishDraft(userId: string, articleId: string): Promise<"
     const { author, article, version } = await lockDraft(tx, userId, articleId);
     if (author.trust === "blocked") return refuse("Your account can’t publish articles.");
     const problems = await publishingProblems(tx, articleId, version, await sectionsOf(tx, version.id));
-    if (problems.length) refuse(problems.map((problem) => problem.message).join(" "));
+    if (problems.length) refuse(problems.map(problemText).join(" "));
     const now = new Date();
     const target = { targetType: "article", targetId: articleId, detail: { version: version.number } } as const;
     if (author.trust === "trusted") {
@@ -287,8 +299,9 @@ export async function getOwnedArticle(userId: string, articleId: string) {
   const db = database();
   const [article] = await db.select().from(articles).where(and(eq(articles.id, articleId), eq(articles.authorId, userId)));
   if (!article) return null;
-  const [version] = await db.select().from(articleVersions).where(eq(articleVersions.articleId, articleId)).orderBy(desc(articleVersions.number)).limit(1);
-  return { article, version, sections: await sectionsOf(db, version.id) };
+  const [{ version, topic }] = await db.select({ version: articleVersions, topic: topics.name }).from(articleVersions).innerJoin(topics, eq(topics.id, articleVersions.topicId))
+    .where(eq(articleVersions.articleId, articleId)).orderBy(desc(articleVersions.number)).limit(1);
+  return { article, version, topic, sections: await sectionsOf(db, version.id) };
 }
 
 // Review and moderation. Callers check the staff session; permission is rechecked here.

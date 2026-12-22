@@ -2,8 +2,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import mermaid from "@mermaid-js/mermaid-base";
-import { inArray } from "drizzle-orm";
-import type { Database } from "@/db/client";
+import { inArray, sql } from "drizzle-orm";
+import { database, type Database } from "@/db/client";
 import { diagrams } from "@/db/schema";
 
 export const maxDiagramSource = 10_000;
@@ -57,27 +57,33 @@ function prepare() {
 
 const hashOf = (source: string) => createHash("sha256").update(source).digest("hex");
 
-export type Diagram = { hash: string; width: number; height: number; drawing: string | null } | { error: string };
+export type Diagram = { hash: string; width: number; height: number; drawing: string | null } | Mistake;
+/** `line` counts from the first line of the diagram. */
+type Mistake = { error: string; summary: string; line?: number };
 
-async function draw(source: string): Promise<typeof diagrams.$inferInsert | { error: string }> {
-  if (source.length > maxDiagramSource) return { error: `A diagram can have up to ${maxDiagramSource.toLocaleString("en-US")} characters.` };
+const mistake = (summary: string): Mistake => ({ error: summary, summary });
+
+async function draw(source: string): Promise<typeof diagrams.$inferInsert | Mistake> {
+  if (source.length > maxDiagramSource) return mistake(`A diagram can have up to ${maxDiagramSource.toLocaleString("en-US")} characters.`);
   await prepare();
   const hash = hashOf(source);
   try {
     const { svg, width, height } = await mermaid.render(`d${hash.slice(0, 12)}`, source);
-    if (svg.length > maxSvg) return { error: "This diagram is too large. Split it into smaller ones." };
+    if (svg.length > maxSvg) return mistake("This diagram is too large. Split it into smaller ones.");
     // Some diagrams have no text form, which only means the page shows the source instead.
     const drawing = await mermaid.render("text", source, { format: "ascii" }).then((result) => result.text, () => null);
     return { hash, svg, drawing, width: Math.ceil(width), height: Math.ceil(height) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message.slice(0, 600) : "This diagram can’t be drawn." };
+    const message = error instanceof Error ? error.message.slice(0, 600) : "This diagram can’t be drawn.";
+    const place = message.match(/^Error at line (\d+), column \d+: (.+)/);
+    return { error: message, summary: place?.[2] ?? message.split("\n")[0], line: place ? Number(place[1]) : undefined };
   }
 }
 
 /** Finds or draws each diagram. The result is keyed by source; one with a mistake says what it is. */
 export async function loadDiagrams(db: Pick<Database, "select" | "insert">, sources: string[]) {
   const wanted = [...new Set(sources)];
-  const result = new Map<string, Diagram>(wanted.slice(maxDiagrams).map((source) => [source, { error: `A section can have up to ${maxDiagrams} diagrams.` }]));
+  const result = new Map<string, Diagram>(wanted.slice(maxDiagrams).map((source) => [source, mistake(`A section can have up to ${maxDiagrams} diagrams.`)]));
   const allowed = wanted.slice(0, maxDiagrams);
   if (!allowed.length) return result;
   const saved = await db.select({ hash: diagrams.hash, width: diagrams.width, height: diagrams.height, drawing: diagrams.drawing })
@@ -93,3 +99,15 @@ export async function loadDiagrams(db: Pick<Database, "select" | "insert">, sour
   }
   return result;
 }
+
+/** Keeps a published article's drawings, so an upgrade of Mermaid can't change them. */
+export async function keepDiagrams(db: Pick<Database, "select" | "insert" | "update">, sources: string[]) {
+  if (!sources.length) return;
+  await loadDiagrams(db, sources);
+  await db.update(diagrams).set({ published: true }).where(inArray(diagrams.hash, sources.map(hashOf)));
+}
+
+/** Every pause while typing a diagram can leave a drawing behind. */
+export const clearDraftDiagrams = () => database().execute(sql`
+  delete from ${diagrams} where ${diagrams.hash} in (
+    select hash from ${diagrams} where not published and created_at < now() - interval '7 days' limit 100 for update skip locked)`);

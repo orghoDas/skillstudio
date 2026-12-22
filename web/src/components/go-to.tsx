@@ -45,8 +45,8 @@ export function GoTo({ places }: { places: Place[] }) {
     document.getElementById(`place-${selected}`)?.scrollIntoView({ block: "nearest" });
   }, [selected]);
 
-  const go = (place: Place | undefined) => {
-    if (!place || !mayLeave()) return;
+  const go = async (place: Place | undefined) => {
+    if (!place || !await mayLeave()) return;
     dialog.current?.close();
     router.push(place.href);
   };

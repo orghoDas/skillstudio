@@ -11,6 +11,14 @@ export function text(form: FormData, name: string, label: string, max: number, r
   return value;
 }
 
+/** Text whose first line matters, such as Markdown with line numbers in its messages. Only the end is trimmed. */
+export function longText(form: FormData, name: string, label: string, max: number) {
+  const raw = form.get(name);
+  const value = typeof raw === "string" ? raw.replaceAll("\0", "").replaceAll("\r\n", "\n").trimEnd() : "";
+  if (value.length > max) throw new FieldError(`${label} must be ${max.toLocaleString("en-US")} characters or fewer.`);
+  return value;
+}
+
 export function choice<T extends string>(form: FormData, name: string, label: string, options: readonly T[]) {
   const value = options.find((option) => option === form.get(name));
   if (!value) throw new FieldError(`Choose a ${label.toLowerCase()}.`);

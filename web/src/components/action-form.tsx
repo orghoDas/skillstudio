@@ -32,11 +32,13 @@ export function ActionForm({ action, values = {}, submit, label, confirm, classN
     if (clearOnSuccess && state.ok) form.current?.reset();
   }, [clearOnSuccess, state]);
   return (
-    <form ref={form} className={className} aria-label={label} onKeyDown={guard ? saveKey : undefined} onSubmit={(event) => {
+    <form ref={form} className={className} aria-label={label} onKeyDown={guard ? saveKey : undefined} onSubmit={async (event) => {
       event.preventDefault();
-      if (!guard && !stays && !mayLeave(event.currentTarget)) return;
+      if (pending) return;
+      const target = event.currentTarget;
+      if (!guard && !stays && !await mayLeave(target)) return;
       if (confirm && !window.confirm(confirm)) return;
-      const data = new FormData(event.currentTarget);
+      const data = new FormData(target);
       startTransition(() => dispatch(data));
     }}>
       {Object.entries(values).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}

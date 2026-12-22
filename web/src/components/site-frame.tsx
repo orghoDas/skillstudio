@@ -28,7 +28,7 @@ async function loadFrame() {
     { href: "/learn", name: "My learning" }, { href: "/saved", name: "Saved" }, { href: "/certificates", name: "Certificates" },
     ...(user.role !== "student" ? [{ href: "/studio", name: "Studio" }] : []),
     ...(staff && staff.permissions.size > 0 ? [{ href: "/ops", name: "Operations" }] : []),
-    { href: "/account", name: "Account" },
+    { href: "/write", name: "Write" }, { href: "/account", name: "Account" },
   ] : [];
   return { user, workspace, tree: tree ?? { total: 0, topics: [] } };
 }

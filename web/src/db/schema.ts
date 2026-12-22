@@ -426,8 +426,10 @@ export const diagrams = pgTable("diagrams", {
   drawing: text(),
   width: integer().notNull(),
   height: integer().notNull(),
+  // Kept for good. Drawings that only a draft has used are cleared after a week, and redrawn if needed.
+  published: boolean().notNull().default(false),
   createdAt: createdAt(),
-});
+}, (table) => [index("diagrams_unpublished_idx").on(table.createdAt).where(sql`not ${table.published}`)]);
 
 /** The file itself is in the image store; see src/content/image-store.ts. */
 export const articleImages = pgTable("article_images", {

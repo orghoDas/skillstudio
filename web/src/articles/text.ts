@@ -31,4 +31,19 @@ export function countWords(body: string) {
   return body.replace(/^(`{3,}|~{3,})[ \t]*mermaid\b[\s\S]*?^\1[ \t]*$/gm, "").match(/[\p{L}\p{N}][^\s]*/gu)?.length ?? 0;
 }
 
+/** About 8,000 words, which is already a long section. */
+export const maxSectionLength = 50_000;
+
 export const readingMinutes = (words: number) => Math.max(1, Math.round(words / 200));
+
+type Status = "draft" | "published" | "withdrawn" | "removed";
+type State = "draft" | "in_review" | "published";
+
+/** One label for an article and its newest version. */
+export function articleLabel(status: Status, state: State, feedback: string) {
+  if (status === "removed") return "Removed by staff";
+  const update = state === "in_review" ? "in review" : state === "published" ? "" : feedback ? "needs changes" : "draft";
+  if (status === "draft") return update[0].toUpperCase() + update.slice(1);
+  const label = status === "published" ? "Published" : "Taken down";
+  return update ? `${label}, update ${state === "draft" && !feedback ? "started" : update}` : label;
+}

@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import { after, test } from "node:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import * as service from "@/articles/service";
 import { readSection } from "@/articles/public";
 import { GET as diagramRoute } from "@/app/diagrams/[file]/route";
 import { renderArticle } from "@/content/article-content";
-import { loadDiagrams, maxDiagrams, maxDiagramSource } from "@/content/diagrams";
+import { clearDraftDiagrams, loadDiagrams, maxDiagrams, maxDiagramSource } from "@/content/diagrams";
 import { addImage, getImage, imageKey, ImageError, maxUpload } from "@/content/images";
+import { diagramTemplates } from "@/content/templates";
 import { codeMeta, findMedia } from "@/content/markdown";
 import { database } from "@/db/client";
 import { articles, authorProfiles, diagrams } from "@/db/schema";
@@ -105,6 +106,23 @@ test("a diagram with a mistake says where, and limits hold", async () => {
   assert.equal([...result.values()].filter((item) => "error" in item).length, 1);
 });
 
+test("every diagram the editor offers draws", async () => {
+  const drawn = await loadDiagrams(db, diagramTemplates.map(([, source]) => source));
+  for (const [name, source] of diagramTemplates) assert.ok(!("error" in drawn.get(source)!), name);
+});
+
+test("only drawings that no published article uses are cleared", async () => {
+  const article = await draft();
+  const [live, unused] = [`flowchart LR\n  Live${randomUUID().slice(0, 8)}`, `flowchart LR\n  Unused${randomUUID().slice(0, 8)}`];
+  await article.write(`\`\`\`mermaid alt="One box"\n${live}\n\`\`\``);
+  await service.publishDraft(article.author, article.id);
+  const drawn = await loadDiagrams(db, [live, unused]);
+  const hashes = [live, unused].map((source) => { const found = drawn.get(source)!; return "hash" in found ? found.hash : ""; });
+  await db.update(diagrams).set({ createdAt: new Date(0) }).where(inArray(diagrams.hash, hashes));
+  await clearDraftDiagrams();
+  assert.deepEqual((await db.select({ hash: diagrams.hash }).from(diagrams).where(inArray(diagrams.hash, hashes))).map((row) => row.hash), [hashes[0]]);
+});
+
 test("hostile content is harmless", async () => {
   const { html } = await render([
     "<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "<iframe src='https://evil.example'></iframe>",
@@ -164,10 +182,10 @@ test("publishing waits for working, described diagrams and images", async () => 
   const problems = async () => service.publishDraft(article.author, article.id).then(() => "", (error: Error) => error.message);
   const image = await addImage(article.author, article.id, await picture().png().toBuffer());
   for (const [body, message] of [
-    ["```mermaid\nflowchart LR\n  A -->\n```", /Fix the diagram on line 1/],
-    ["Text\n\n```mermaid\nflowchart LR\n  A --> B\n```", /Describe the diagram on line 3/],
-    ["![x](https://elsewhere.example/a.png)", /Upload the image on line 1/],
-    [`![](/images/${image.id})`, /Describe the image on line 1/],
+    ["```mermaid\nflowchart LR\n  A -->\n```", /“First”, line 3: Fix the diagram: Expected a node id/],
+    ["Text\n\n```mermaid\nflowchart LR\n  A --> B\n```", /line 3: Describe the diagram/],
+    ["![x](https://elsewhere.example/a.png)", /line 1: Upload this image/],
+    [`![](/images/${image.id})`, /line 1: Describe the image/],
   ] as const) {
     await article.write(body);
     assert.match(await problems(), message);
