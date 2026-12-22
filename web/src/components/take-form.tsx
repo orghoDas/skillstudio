@@ -100,7 +100,7 @@ export function TakeForm({ attemptId, remainingMs, answers: initial, questions }
       </div>
       <p className="visually-hidden" aria-live="assertive">{minutes === 5 || minutes === 1 ? `${minutes} ${minutes === 1 ? "minute" : "minutes"} left` : ""}</p>
       {questions.map((question, index) => (
-        <section key={question.id} className="question" role="radiogroup" aria-labelledby={`q-${question.id}`}>
+        <div key={question.id} className="question" role="radiogroup" aria-labelledby={`q-${question.id}`}>
           <h2>Question {index + 1}</h2>
           <div id={`q-${question.id}`} className="lesson-body">{question.prompt}</div>
           <div className="choices">{question.options.map((option, value) => (
@@ -113,7 +113,7 @@ export function TakeForm({ attemptId, remainingMs, answers: initial, questions }
               <span>{option}</span>
             </label>
           ))}</div>
-        </section>
+        </div>
       ))}
       <div className="button-row">
         <SubmitButton pending={submitting}>Submit answers</SubmitButton>

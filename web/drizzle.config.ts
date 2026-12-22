@@ -1,5 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { defineConfig } from "drizzle-kit";
+import { databaseUrl } from "./src/db/url";
 
 loadEnvConfig(process.cwd());
 
@@ -8,6 +9,6 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dbCredentials: {
-    url: process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL ?? "",
+    url: databaseUrl(process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL ?? ""),
   },
 });

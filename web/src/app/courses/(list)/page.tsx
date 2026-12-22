@@ -57,7 +57,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
           <h2 id="results-heading">{total} {total === 1 ? "course" : "courses"}{filters.query && <> matching “{filters.query}”</>}</h2>
           {items.length ? (
             <div className="course-grid course-grid--results">{items.map((course) => <CourseCard key={course.slug} course={course} />)}</div>
-          ) : (
+          ) : !topics.length ? <p className="empty">Courses will appear here when they’re published.</p> : (
             <div className="empty"><p>Try a different search or clear your filters.</p><Link href="/courses" className="text-link">Show all courses <ArrowRight size={16} aria-hidden /></Link></div>
           )}
           {pageCount > 1 && (

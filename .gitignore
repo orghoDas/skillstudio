@@ -4,10 +4,6 @@
 # Dependencies
 node_modules/
 
-# Left over from the Django app; local files only
-/media
-/output/
-
 # Local documentation
 /docs/
 

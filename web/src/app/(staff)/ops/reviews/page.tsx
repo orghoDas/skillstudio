@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listReviews } from "@/authoring/service";
 import { OpsNav } from "@/components/ops";
+import { TableScroll } from "@/components/table-scroll";
 import { requireStaff } from "@/staff/access";
 import { formatTime } from "@/staff/labels";
 
@@ -15,7 +16,7 @@ export default async function Reviews() {
       <OpsNav permissions={staff.permissions} />
       <h1>Course reviews</h1>
       {reviews.length ? (
-        <div className="table-scroll"><table>
+        <TableScroll label="Courses waiting for review"><table>
           <thead><tr><th scope="col">Course</th><th scope="col">Instructor</th><th scope="col">Version</th><th scope="col">Submitted</th></tr></thead>
           <tbody>{reviews.map((review) => (
             <tr key={review.id}>
@@ -23,7 +24,7 @@ export default async function Reviews() {
               <td>{review.number === 1 ? "First version" : `Revision ${review.number}`}</td><td className="number">{review.submittedAt && formatTime(review.submittedAt)}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></TableScroll>
       ) : <p className="empty">No courses are waiting for review.</p>}
     </div>
   );

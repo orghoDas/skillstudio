@@ -13,7 +13,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. For a deployed catalog, give the app identity read and write access to the tables. `audit_events` needs only read and insert.
+Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. To put the app online, follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Verify
 
@@ -87,6 +87,7 @@ Each course in the studio has a Reports page with learners, completion, lesson p
 | `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
+| `/api/health` | Public | Whether the app can reach its database, and nothing else. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
 | `/studio/*`, `src/authoring/actions.ts` and `src/authoring/assessment-actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |

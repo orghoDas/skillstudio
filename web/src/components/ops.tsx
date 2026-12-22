@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auditLabels, type AuditAction } from "@/audit/record";
 import { formatCode } from "@/certificates/code";
+import { TableScroll } from "@/components/table-scroll";
 import type { Permission } from "@/staff/permissions";
 import { formatTime, permissionLabels, roleLabels } from "@/staff/labels";
 import type { listAudit } from "@/staff/people";
@@ -45,7 +46,7 @@ function describeDetail({ from, to, version, remaining, feedback, code, reason }
 export function AuditTable({ items, showTarget }: { items: Awaited<ReturnType<typeof listAudit>>["items"]; showTarget?: boolean }) {
   if (!items.length) return <p className="empty">Nothing recorded yet.</p>;
   return (
-    <div className="table-scroll">
+    <TableScroll label="Audit events">
       <table>
         <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th>{showTarget && <th scope="col">On</th>}<th scope="col">Details</th></tr></thead>
         <tbody>{items.map((event) => (
@@ -58,7 +59,7 @@ export function AuditTable({ items, showTarget }: { items: Awaited<ReturnType<ty
           </tr>
         ))}</tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

@@ -7,6 +7,7 @@ import { learnerPage, versionReport } from "@/authoring/reports";
 import type { SearchParams } from "@/catalog/filters";
 import { formatDate } from "@/certificates/code";
 import { pageNumber, Pages } from "@/components/ops";
+import { TableScroll } from "@/components/table-scroll";
 
 export const metadata: Metadata = { title: "Course reports" };
 
@@ -51,12 +52,12 @@ export default async function Reports({ params, searchParams }: { params: Promis
               {report.assessments.map((check) => (
                 <details key={check.id} className="report-check">
                   <summary>{assessmentTitle(check.lessonTitle)}<span>{check.attempts ? `${check.passed} of ${check.learners} passed · ${plural(check.attempts, "attempt")} · average ${check.average}%` : "No attempts yet"}</span></summary>
-                  <div className="table-scroll"><table>
+                  <TableScroll label={`Questions in ${assessmentTitle(check.lessonTitle)}`}><table>
                     <thead><tr><th scope="col">Question</th><th scope="col">Answered correctly</th></tr></thead>
                     <tbody>{check.questions.map((question) => (
                       <tr key={question.id}><td>{question.position}. {question.prompt.length > 160 ? `${question.prompt.slice(0, 160)}…` : question.prompt}</td><td className="number">{share(question.correct, question.attempts)}</td></tr>
                     ))}</tbody>
-                  </table></div>
+                  </table></TableScroll>
                 </details>
               ))}
             </section>
@@ -65,12 +66,12 @@ export default async function Reports({ params, searchParams }: { params: Promis
             <div className="page-title"><h2 id="learners-title">Learners in every version</h2>
               {roster.total > 0 && <a className="secondary-button" href={`/studio/${courseId}/reports/learners.csv`} download>Download CSV</a>}</div>
             {roster.items.length ? (
-              <div className="table-scroll"><table>
+              <TableScroll label="Learners"><table>
                 <thead><tr><th scope="col">Learner</th><th scope="col">Version</th><th scope="col">Lessons</th><th scope="col">Best exam</th><th scope="col">Enrolled</th><th scope="col">Finished</th></tr></thead>
                 <tbody>{roster.items.map((row) => (
                   <tr key={row.id}><td>{row.name}</td><td>{row.version}</td><td>{row.lessonsDone} of {row.lessonTotal}</td><td>{row.examBest === null ? "–" : `${row.examBest}%`}</td><td>{formatDate(row.enrolledAt)}</td><td>{row.completedAt ? formatDate(row.completedAt) : "–"}</td></tr>
                 ))}</tbody>
-              </table></div>
+              </table></TableScroll>
             ) : <p className="empty">Nobody has enrolled yet.</p>}
             <Pages page={roster.page} pageCount={roster.pageCount} href={(page) => `/studio/${courseId}/reports?${new URLSearchParams({ version: String(report.version.number), page: String(page) })}`} />
           </section>

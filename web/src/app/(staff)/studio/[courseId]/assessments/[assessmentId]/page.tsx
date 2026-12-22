@@ -24,7 +24,7 @@ function QuestionFields({ question }: { question?: Question }) {
         <legend>Answers. Select the correct one, and leave spare rows empty.</legend>
         {[0, 1, 2, 3, 4, 5].map((index) => (
           <div key={index} className="option-row">
-            <input type="radio" name="correct" value={index} aria-label={`Answer ${index + 1} is correct`} defaultChecked={question?.correctOption === index} required />
+            <label className="option-mark"><input type="radio" name="correct" value={index} aria-label={`Answer ${index + 1} is correct`} defaultChecked={question?.correctOption === index} required /></label>
             <input type="text" name={`option-${index}`} aria-label={`Answer ${index + 1}`} maxLength={500} defaultValue={question?.options[index]} required={index < 2} />
           </div>
         ))}

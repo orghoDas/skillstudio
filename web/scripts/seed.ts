@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { assessmentQuestions, assessments, categories, courseModules, courses, courseVersions, lessons } from "../src/db/schema";
+import { databaseUrl } from "../src/db/url";
 
 const topics = [
   ["development", "Development"],
@@ -104,7 +105,7 @@ async function seed() {
   if (process.env.NODE_ENV === "production") throw new Error("Synthetic seed data is for development and test.");
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required.");
-  const client = postgres(url, { max: 1 });
+  const client = postgres(databaseUrl(url), { max: 1 });
   const db = drizzle(client);
 
   try {

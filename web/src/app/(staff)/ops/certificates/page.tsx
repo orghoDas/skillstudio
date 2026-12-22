@@ -4,6 +4,7 @@ import type { SearchParams } from "@/catalog/filters";
 import { formatCode } from "@/certificates/code";
 import { searchCertificates } from "@/certificates/service";
 import { OpsNav, pageNumber, Pages } from "@/components/ops";
+import { TableScroll } from "@/components/table-scroll";
 import { requireStaff } from "@/staff/access";
 import { formatTime } from "@/staff/labels";
 
@@ -24,12 +25,12 @@ export default async function OpsCertificates({ searchParams }: { searchParams: 
       </form>
       <p>{total} {total === 1 ? "certificate" : "certificates"}</p>
       {items.length > 0 && (
-        <div className="table-scroll"><table>
+        <TableScroll label="Certificates"><table>
           <thead><tr><th scope="col">Code</th><th scope="col">Learner</th><th scope="col">Course</th><th scope="col">Issued</th><th scope="col">Status</th></tr></thead>
           <tbody>{items.map((item) => (
             <tr key={item.id}><td className="number"><Link href={`/ops/certificates/${item.id}`}>{formatCode(item.code)}</Link></td><td>{item.learnerName}</td><td>{item.courseTitle}</td><td className="number">{formatTime(item.issuedAt)}</td><td>{item.revokedAt ? "Revoked" : item.status === "completed" ? "Valid" : "Enrollment canceled"}</td></tr>
           ))}</tbody>
-        </table></div>
+        </table></TableScroll>
       )}
       <Pages page={page} pageCount={pageCount} href={(value) => `/ops/certificates?${new URLSearchParams({ ...(query && { q: query }), page: String(value) })}`} />
     </div>
