@@ -248,13 +248,14 @@ The pass found **21 new issues** that the green suite doesn't cover:
 <a id="d-04"></a>
 #### D-04 (2026-12-22): The Next.js app replaces Django, with free courses only
 
-**Decision (owner).** SkillStudio is being rebuilt in `frontend/` as a Next.js app. Django stays as a local reference for workflows. In the new app:
+**Decision (owner).** SkillStudio is being rebuilt in `web/` as a Next.js app. Django stays as a local reference for workflows. In the new app:
 - Every course is free. There is no wallet, payment, coupon, refund or payout system.
 - Enrolling requires a signed-in account.
 - Users sign in with email and password or Google. Mailjet sends account verification and password reset emails.
 - The app will be deployed to Vercel.
 - Guests can browse the catalog and open preview lessons. There are no user API keys.
-- Learners mark lessons complete themselves. Certificates will rely on quizzes and exams, not on video watch time.
+- Learners mark lessons complete themselves. Certificates rely on quizzes and exams, not on video watch time.
+- Certificates are in English only.
 
 **Documentation:** `docs/` is git-ignored from 2026-12-22, so its plan, route list and OpenAPI snapshot are local files. CI still validates the generated schema but no longer compares it with a snapshot.
 
@@ -263,6 +264,15 @@ The pass found **21 new issues** that the green suite doesn't cover:
 **Effect on findings:**
 - [SEC-01](#sec-01), [PAY-04](#pay-04) and [PAY-05](#pay-05) are closed. Their exploitable parts were fixed or contained on 2026-11-21, and the remaining Stripe top-up will not be built. Django's webhook endpoint keeps returning `503`.
 - [SEC-03](#sec-03) stays open. The exposed credentials still need rotating.
+
+<a id="d-05"></a>
+#### D-05 (2026-12-22): The Django code is removed
+
+**Decision (owner).** The Django app and everything only it used were deleted once the Next.js app covered learning, authoring, assessments and certificates. `frontend/` was renamed to `web/`, because it holds the server code too.
+
+**Effect on this report:** the findings below describe the removed Django app and are kept as history. Links to its files no longer open. Use commit `6d45b80` to see them, for example `git show 6d45b80:accounts/models.py`. The Django and API schema checks were removed from CI.
+
+**Still open:** [SEC-03](#sec-03). Deleting the code doesn't remove the exposed credentials from git history, so they still need rotating.
 
 ---
 

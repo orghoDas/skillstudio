@@ -1,0 +1,107 @@
+# SkillStudio web
+
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Learners who finish a course can get a certificate that anyone can verify. Instructors see reports on their own courses.
+
+## Run locally
+
+Use Node.js 22 or later and a fresh PostgreSQL database. From this directory, create `.env` from `.env.example`, point `DATABASE_URL` at that database, and set `BETTER_AUTH_SECRET`.
+
+```sh
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Open http://localhost:3000. The seed command loads synthetic courses and can be re-run. It does not overwrite existing course records. Set `DATABASE_MIGRATION_URL` to use a separate database identity for schema changes. To put the app online, follow [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Verify
+
+```sh
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm test
+```
+
+`npm test` runs the server tests and then the browser tests. Both need a migrated, seeded development or test database, and both add test accounts to it. The browser tests start the production build on port 3100.
+
+## Quizzes and exams
+
+- A lesson can have one quiz, and a course one final exam. Questions have two to six answers and one correct choice, and all count equally.
+- Passing a quiz completes its lesson. The exam opens after the last lesson, and passing it finishes the course.
+- Quizzes and exams belong to a course version, so publishing freezes them. Attempts are graded against the version the learner started, and a revision gets its own copy.
+- The server sets the deadline and does the grading. Answers are saved as they are chosen, and when time runs out the saved ones are graded, even if the learner has left.
+- By default, correct answers appear once the learner passes or runs out of attempts. An instructor can allow a learner another attempt from the course page.
+
+The seeded course Interface Systems has a quiz on its third lesson and a timed exam.
+
+## Certificates
+
+- A learner who finishes a course can request its certificate. The name and course title are fixed at that point. Learners can change their name under Account first.
+- Certificates are in English. Names and titles need Latin letters, and accents are fine.
+- The PDF is drawn on each download from the saved record, so no file storage is needed. It carries a QR code for `/verify/<code>`, built from `BETTER_AUTH_URL`. Set that to the public address before issuing real certificates.
+- Staff with the certificates permission can revoke or restore one, with a reason kept in the audit history. A revoked certificate, or one whose enrollment was canceled, can't be downloaded and its public page shows no personal details.
+
+## Accounts and email
+
+Accounts use [Better Auth](https://www.better-auth.com) with sessions stored in PostgreSQL. `.env.example` lists the settings.
+
+- **Email.** With `EMAIL_OUTBOX` set, verification and reset messages are saved as JSON files in that folder, and you can open the link from there. A deployment on Vercel ignores the setting and sends through Mailjet.
+- **Google.** The button appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Register `<BETTER_AUTH_URL>/api/auth/callback/google` as the redirect URL.
+- **Roles.** Every signup is a student. A superuser can make someone an instructor or another superuser.
+
+## Staff access
+
+Sign up in the app and verify the email, then make that account the first superuser:
+
+```sh
+npm run staff:setup -- you@example.com
+```
+
+The command works only while no superuser exists. After that, superusers manage roles and staff permissions under Operations > People. Nobody can change their own access.
+
+Operations asks for an authenticator code once per sign-in session, valid for 12 hours, including after Google sign-in. Setup shows eight single-use recovery codes. If a colleague loses both, a superuser can reset their authenticator. If the only superuser does, run the setup command with `--reset-authenticator`. Changing `BETTER_AUTH_SECRET` makes saved authenticators unreadable, so staff would need a reset too.
+
+Support staff with the permission to deactivate accounts can also sign someone out everywhere. Deactivating needs a reason, which the audit history keeps, and signs the person out at once. It keeps their courses and certificates, and reactivating restores access. Only superusers can do this to other staff.
+
+## Course versions
+
+An instructor edits a draft and submits it. A reviewer publishes it or returns it with feedback. A submitted version can't be edited unless it is withdrawn. Changing a published course starts a revision: new learners get it once it is published, and current learners keep the version they started. Reviewers can't decide on their own courses, but superusers can.
+
+Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
+
+## Course reports
+
+Each course in the studio has a Reports page with learners, completion, lesson progress, and quiz and exam results for one version at a time. The learner list covers every version and downloads as CSV. Instructors see learners' names, not their email addresses.
+
+## Access inventory
+
+| Entry point | Access | Data and policy |
+| --- | --- | --- |
+| `/`, `/courses` | Public | Public fields of published courses. Topics and totals follow the same rule. Filters are validated. |
+| `/courses/[slug]` | Public | Published details and outline. Drafts, archived courses and unknown slugs return 404. Signed-in users also see their own enrollment and wishlist state. |
+| `/courses/[slug]/lessons/[lessonId]` | Preview lessons are public; others need enrollment | `readLesson` decides. Learners read the version they enrolled in, in order, including after the course is archived. Content is loaded only after access is granted. |
+| `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
+| `/certificates`, `/certificates/[certificateId]/pdf` | Signed in | Only the user's own certificates, for finished courses. |
+| `/verify`, `/verify/[code]` | Public | Learner name, course and date of a valid certificate, given its 16-character code. Limited per address. |
+| `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
+| `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
+| `/api/health` | Public | Whether the app can reach its database, and nothing else. |
+| `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
+| Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
+| `/studio/*`, `src/authoring/actions.ts` and `src/authoring/assessment-actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |
+| `/studio/[courseId]/reports`, `/studio/[courseId]/reports/learners.csv` | The course owner | Learner names, progress and exam scores for that course. No email addresses. |
+| `/ops/verify` | Staff | Authenticator setup and codes. Five tries in five minutes. |
+| `/ops/reviews/*` | `reviews_view`; deciding needs `reviews_decide` | Submitted versions only, including the course's own history. A decision applies only to the submission the reviewer opened. |
+| `/ops/people/*` | `people_view`; deactivating and signing out need `people_manage`; roles and permissions need a superuser | Names, emails, roles, permissions, and enrolled courses with progress. Only superusers can act on staff, and nobody on themselves. |
+| `/ops/certificates/*` | `certificates_manage` | Search, revoke and restore. Staff can't change their own, but superusers can. |
+| `/ops/audit` | `audit_view` | Staff, support and publishing actions, searchable by person, course, action and date. The database rejects edits and deletions. |
+| `npm run staff:setup` | Deployment CLI | First superuser and authenticator recovery. No HTTP endpoint. |
+| Migrations and seed | Local or deployment CLI | No HTTP endpoint. Synthetic fixtures are for local development and CI. |
+
+The production catalog sets a per-request Content Security Policy that permits its own assets and nonce-authorized Next.js scripts. New routes are covered by default. The browser suite checks the policy alongside direct access and mobile layout.
+
+## Artwork
+
+The landing image `public/images/optical-prism.webp` was generated for SkillStudio. Course covers are CSS geometries and Lucide icons, and the development catalog content is synthetic.
