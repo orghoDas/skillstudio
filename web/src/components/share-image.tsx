@@ -17,7 +17,7 @@ export async function imageFonts() {
 
 const grey = "#a6a6a6";
 
-/** The picture shown when a link to the site is shared: a course, or the site itself, as source. */
+/** The picture shown when a link to the site is shared: an article, or the site itself, as source. */
 export async function shareImage({ keyword, title, rows }: { keyword?: string; title: string; rows: [string, string][] }) {
   const titleSize = title.length > 40 ? 52 : title.length > 22 ? 64 : 88;
   return new ImageResponse(

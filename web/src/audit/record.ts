@@ -13,21 +13,28 @@ export const auditLabels = {
   "person.authenticator_reset": "Reset an authenticator",
   "staff.authenticator_added": "Set up an authenticator",
   "staff.recovery_code_used": "Used a recovery code",
-  "course.submitted": "Submitted a course for review",
-  "course.withdrawn": "Withdrew a submission",
-  "course.published": "Published a course",
-  "course.returned": "Returned a course",
-  "course.archived": "Archived a course",
-  "certificate.revoked": "Revoked a certificate",
-  "certificate.restored": "Restored a certificate",
-  "learner.attempt_allowed": "Allowed another attempt",
+  "article.submitted": "Submitted an article for review",
+  "article.submission_withdrawn": "Withdrew an article from review",
+  "article.published": "Published an article",
+  "article.returned": "Returned an article",
+  "article.withdrawn": "Took down their own article",
+  "article.republished": "Put their own article back",
+  "article.removed": "Removed an article",
+  "article.restored": "Restored a removed article",
+  "reports.dismissed": "Dismissed reports",
+  "topic.added": "Added a topic",
+  "topic.renamed": "Renamed a topic",
+  "topic.moved": "Moved a topic",
+  "topic.retired": "Retired a topic",
+  "topic.restored": "Brought a topic back",
+  "author.trust_changed": "Changed an author’s publishing rights",
 } as const;
 
 export type AuditAction = keyof typeof auditLabels;
 
 /** Writes inside the caller's transaction, so a change and its record succeed or fail together. */
 export async function recordAudit(tx: Pick<Database, "insert">, event: {
-  actorId: string | null; action: AuditAction; targetType: "person" | "course"; targetId: string;
+  actorId: string | null; action: AuditAction; targetType: "person" | "article" | "topic"; targetId: string;
   detail?: Record<string, string | string[] | number>;
 }) {
   await tx.insert(auditEvents).values(event);

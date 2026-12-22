@@ -1,9 +1,9 @@
 import { shareImage, shareSize } from "@/components/share-image";
 
-export const alt = "SkillStudio: learn by building. Free courses in development, design, data and infrastructure.";
+export const alt = "SkillStudio: deep dives, one section at a time. Free articles by developers and researchers.";
 export const size = shareSize;
 export const contentType = "image/png";
 
 export default function Image() {
-  return shareImage({ title: "Learn by building.", rows: [["topics", "development, design, data"], ["", "and infrastructure"], ["finish", "a certificate anyone can verify"]] });
+  return shareImage({ title: "Deep dives, one section at a time.", rows: [["authors", "developers and researchers"], ["inside", "diagrams, code and math"], ["price", "free to read, open to write"]] });
 }

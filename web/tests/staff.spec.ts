@@ -1,14 +1,14 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import { expect, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { newLearner, signIn, test } from "./helpers";
+import { emailLink, fitsPhones, newMember, signIn, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
 const superusers: string[] = [];
 test.afterAll(async () => {
-  for (const email of superusers) await sql`update users set role = 'student' where email = ${email}`;
+  for (const email of superusers) await sql`update users set role = 'member' where email = ${email}`;
 });
 
 /** What an authenticator app does, written separately from the app's own code. */
@@ -23,11 +23,11 @@ function authenticatorCode(secret: string) {
 async function person(browser: Browser, extraHTTPHeaders?: Record<string, string>) {
   const context = await browser.newContext({ extraHTTPHeaders });
   const page = await context.newPage();
-  return { page, email: await newLearner(page) };
+  return { page, email: await newMember(page) };
 }
 
 async function superuser(page: Page) {
-  const email = await newLearner(page);
+  const email = await newMember(page);
   superusers.push(email);
   await sql`update users set role = 'admin' where email = ${email}`;
   return email;
@@ -51,142 +51,137 @@ async function openOperations(page: Page) {
   return codes;
 }
 
-test("a superuser adds an instructor and a reviewer, and a course goes from draft to published", async ({ page, browser, extraHTTPHeaders }) => {
+/** An author with one article ready to submit. */
+async function writer(browser: Browser, headers?: Record<string, string>) {
+  const { page, email } = await person(browser, headers);
+  const handle = `m-${randomUUID().slice(0, 18)}`;
+  const title = `Moderated ${handle.slice(2, 10)}`;
+  await sql`insert into author_profiles (user_id, handle, public_name) select id, ${handle}, ${`Writer ${handle}`} from users where email = ${email}`;
+  const [{ id }] = await sql`insert into articles (author_id, slug) select id, ${handle} from users where email = ${email} returning id`;
+  const [{ id: version }] = await sql`insert into article_versions (article_id, number, topic_id, title, summary) select ${id}, 1, id, ${title}, 'How it works.' from topics where slug = 'databases' returning id`;
+  await sql`insert into article_sections (version_id, slug, title, position, body) values (${version}, 'basics', 'Basics', 1, ${"First line.\n\nSecond line."})`;
+  return { page, email, handle, title, id: id as string };
+}
+
+const accept = (page: Page) => page.on("dialog", (dialog) => dialog.accept());
+const fits = async (page: Page, path: string) => {
+  await page.goto(path);
+  await fitsPhones(page);
+};
+
+test("an article is returned, changed, approved, reported and taken down everywhere at once", async ({ page, browser, request, extraHTTPHeaders }) => {
   test.setTimeout(90_000);
   const problems: string[] = [];
   const watch = (target: Page) => target.on("console", (message) => {
     if (message.type() === "error" && /content security policy|hydrat/i.test(message.text())) problems.push(message.text());
   });
-  watch(page);
-  const [instructor, reviewer] = await Promise.all([person(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), superuser(page)]);
-  watch(instructor.page);
-  watch(reviewer.page);
-  expect((await instructor.page.request.get("/studio")).status()).toBe(404);
+  const [author, reviewer, reader] = await Promise.all([writer(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), superuser(page)]);
+  for (const target of [page, author.page, reviewer.page, reader.page]) { watch(target); accept(target); }
   expect((await reviewer.page.request.get("/ops")).status()).toBe(404);
 
+  // A superuser makes someone a reviewer.
   await openOperations(page);
-  const open = async (email: string) => {
-    await page.goto(`/ops/people?q=${encodeURIComponent(email)}`);
-    await page.getByRole("link", { name: email }).click();
-  };
-  page.on("dialog", (dialog) => dialog.accept());
-  await open(instructor.email);
-  await page.getByLabel("Role").selectOption("instructor");
-  await page.getByRole("button", { name: "Save role" }).click();
-  await expect(page.getByText("Role saved")).toBeVisible();
-  await open(reviewer.email);
-  await page.getByLabel("Publish or return courses").check();
+  await page.goto(`/ops/people?q=${encodeURIComponent(reviewer.email)}`);
+  await page.getByRole("link", { name: reviewer.email }).click();
+  await page.getByLabel("Publish or return articles").check();
   await page.getByRole("button", { name: "Save permissions" }).click();
   await expect(page.getByText("Permissions saved")).toBeVisible();
-  await expect(page.getByLabel("See course reviews")).toBeChecked();
-  await page.goto("/ops/audit");
-  await expect(page.getByRole("cell", { name: "Changed staff permissions" }).first()).toBeVisible();
+  await expect(page.getByLabel("See articles waiting for review")).toBeChecked();
 
-  const studio = instructor.page;
-  studio.on("dialog", (dialog) => dialog.accept());
-  const title = `Test course ${Date.now()}`;
-  await studio.goto("/learn");
-  await studio.getByRole("link", { name: "Studio", exact: true }).click();
-  await studio.getByRole("link", { name: "New course" }).click();
-  await studio.getByLabel("Title").fill(title);
-  await studio.getByLabel("Summary").fill("A short summary.");
-  await studio.getByRole("button", { name: "Create draft" }).click();
-  await expect(studio.getByRole("heading", { name: title })).toBeVisible();
-  await expect(studio.getByText("Add a description.")).toBeVisible();
-  await expect(studio.getByRole("button", { name: "Submit for review" })).toBeDisabled();
-  await studio.getByLabel("Description").fill("A longer description.");
-  await studio.getByRole("button", { name: "Save details" }).click();
-  await expect(studio.getByText("Details saved")).toBeVisible();
-  await studio.getByLabel("New module").fill("Basics");
-  await studio.getByRole("button", { name: "Add module" }).click();
-  await studio.getByLabel("New lesson in Basics").fill("Start here");
-  await studio.getByRole("button", { name: "Add lesson" }).click();
-  await expect(studio.getByRole("heading", { name: "Start here" })).toBeVisible();
-  await studio.getByLabel("Type").selectOption("video");
-  await studio.getByLabel("Video link").fill("https://example.test/video");
-  await studio.getByLabel("Content").fill("## Goals\n\n- **One** goal\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1))");
-  await studio.getByRole("button", { name: "Save lesson" }).click();
-  await expect(studio.getByText("Use a YouTube or Vimeo link")).toBeVisible();
-  await expect(studio.getByLabel("Content")).toHaveValue(/One/);
-  await studio.getByLabel("Type").selectOption("article");
-  await studio.getByLabel("Let guests read this lesson as a preview").check();
-  await studio.getByRole("button", { name: "Save lesson" }).click();
-  await expect(studio.getByText("Lesson saved")).toBeVisible();
-  const preview = studio.getByRole("region", { name: "Saved preview" });
-  await expect(preview.getByRole("heading", { name: "Goals" })).toBeVisible();
-  await expect(preview.locator("img")).toHaveCount(0);
-  await expect(preview.getByText("bad")).toBeVisible();
-  await expect(preview.getByRole("link")).toHaveCount(0);
-  await studio.getByRole("button", { name: "Add a quiz" }).click();
-  await expect(studio.getByRole("heading", { name: "Quiz: Start here" })).toBeVisible();
-  const quizPage = new URL(studio.url()).pathname;
-  await studio.getByLabel("Question", { exact: true }).fill("What comes `first`?");
-  await studio.getByLabel("Answer 1", { exact: true }).fill("This");
-  await studio.getByLabel("Answer 2", { exact: true }).fill("This");
-  await studio.getByLabel("Answer 2 is correct").check();
-  await studio.getByRole("button", { name: "Add question" }).click();
-  await expect(studio.getByText("Each answer must be different.")).toBeVisible();
-  await studio.getByLabel("Answer 2", { exact: true }).fill("That one");
-  await studio.getByRole("button", { name: "Add question" }).click();
-  await expect(studio.getByText("Correct: That one")).toBeVisible();
-  await expect(studio.getByRole("region", { name: "New question" }).getByLabel("Question", { exact: true })).toHaveValue("");
-  await studio.getByLabel("Attempts").fill("2");
-  await studio.getByRole("button", { name: "Save rules" }).click();
-  await expect(studio.getByText("Rules saved")).toBeVisible();
-  await studio.setViewportSize({ width: 320, height: 720 });
-  expect(await studio.evaluate(() => document.documentElement.scrollWidth), quizPage).toBe(320);
-  await studio.setViewportSize({ width: 1280, height: 720 });
-  await studio.getByRole("link", { name: "Start here" }).click();
-  await studio.getByRole("link", { name: title }).click();
-  await studio.getByRole("button", { name: "Submit for review" }).click();
-  await expect(studio.getByText("A reviewer is checking this version.")).toBeVisible();
-  const editor = studio.url();
+  const edit = `/write/${author.id}`;
+  await author.page.goto(edit);
+  await author.page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(author.page.getByRole("heading", { name: "In review" })).toBeVisible();
 
   const review = reviewer.page;
-  review.on("dialog", (dialog) => dialog.accept());
   await openOperations(review);
   await expect(review.getByRole("link", { name: "People" })).toHaveCount(0);
-  expect((await review.request.get("/ops/people")).status()).toBe(404);
-  await review.getByRole("link", { name: title }).click();
-  await review.getByText("Start here").click();
-  await expect(review.getByRole("heading", { name: "Goals" })).toBeVisible();
-  await expect(review.getByText("That one (correct)")).toBeVisible();
-  await review.getByLabel("Feedback for the instructor").fill("Add a second goal.");
-  await review.getByRole("button", { name: "Return to instructor" }).click();
-  await expect(review.getByRole("heading", { name: "Course reviews" })).toBeVisible();
+  for (const path of ["/ops/people", "/ops/reports", "/ops/topics", `/ops/articles/${author.id}`]) expect((await review.request.get(path)).status(), path).toBe(404);
+  await review.getByRole("link", { name: author.title }).click();
+  await expect(review.getByRole("heading", { name: "What changed" })).toHaveCount(0);
+  await expect(review.getByText("Second line.")).toBeVisible();
+  await review.getByLabel("Feedback for the author").fill("Explain the second line.");
+  await review.getByRole("button", { name: "Return to author" }).click();
+  await expect(review.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
 
-  await studio.goto(editor);
-  await expect(studio.getByText("Add a second goal.")).toBeVisible();
-  await studio.getByRole("button", { name: "Submit for review" }).click();
-  await expect(studio.getByText("A reviewer is checking this version.")).toBeVisible();
+  await author.page.goto(await emailLink(author.email, "Your SkillStudio article needs changes"));
+  await expect(author.page.getByText("Explain the second line.")).toBeVisible();
+  await author.page.getByRole("link", { name: "Basics" }).click();
+  await author.page.getByRole("textbox", { name: "Text", exact: true }).fill("First line.\n\nSecond line, explained.");
+  await expect(author.page.locator(".writing-status")).toContainText("Saved");
+  await author.page.goto(edit);
+  await author.page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(author.page.getByRole("heading", { name: "In review" })).toBeVisible();
+
   await review.goto("/ops/reviews");
-  await review.getByRole("link", { name: title }).click();
-  await review.getByRole("button", { name: "Publish course" }).click();
-  await expect(review.getByRole("heading", { name: "Course reviews" })).toBeVisible();
+  await review.getByRole("link", { name: author.title }).click();
+  const changes = review.getByRole("region", { name: "What changed since it was returned" });
+  await expect(changes.locator(".change-line--removed")).toHaveText(/Removed: Second line\.\s*$/);
+  await expect(changes.locator(".change-line--added")).toHaveText(/Added: Second line, explained\.\s*$/);
+  await fits(review, new URL(review.url()).pathname);
+  await review.getByRole("button", { name: "Publish article" }).click();
+  await expect(review.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
+  await author.page.goto(await emailLink(author.email, "Your SkillStudio article is live"));
+  await expect(author.page.getByRole("heading", { level: 1 })).toContainText(author.title);
 
-  await studio.goto(editor);
-  await studio.getByRole("link", { name: "View live course" }).click();
-  await expect(studio.getByRole("heading", { name: title })).toBeVisible();
-  await studio.goto(editor);
-  await studio.getByRole("button", { name: "Start a revision" }).click();
-  await expect(studio.getByRole("heading", { name: "Curriculum" })).toBeVisible();
+  // Everywhere a removed article has to disappear from.
+  const places = ["/articles?q=" + author.handle, "/", "/feed.xml", "/sitemap.xml"];
+  const shown = async (path: string) => (await (await request.get(path)).text()).includes(`/articles/${author.handle}`);
+  const pages = [`/articles/${author.handle}`, `/articles/${author.handle}/opengraph-image`, `/authors/${author.handle}`];
+  for (const path of places) expect(await shown(path), path).toBe(true);
+  for (const path of pages) expect((await request.get(path)).status(), path).toBe(200);
 
-  await studio.setViewportSize({ width: 320, height: 720 });
-  const lesson = await studio.getByRole("link", { name: "Start here" }).getAttribute("href");
-  for (const path of ["/studio", "/studio/new", editor, lesson!, `${editor}/preview`]) {
-    await studio.goto(path);
-    expect(await studio.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
-  }
-  await studio.goto(editor);
-  await studio.getByRole("button", { name: "Delete revision" }).click();
-  await studio.getByRole("button", { name: "Archive course" }).click();
-  await expect(studio.getByText("Archived", { exact: false }).first()).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 720 });
-  for (const path of ["/ops/reviews", "/ops/people", "/ops/audit"]) {
-    await page.goto(path);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
-  }
+  await reader.page.goto(`/articles/${author.handle}`);
+  await reader.page.getByRole("link", { name: "Report this article" }).click();
+  await reader.page.getByLabel("What’s wrong?").selectOption("copied");
+  await reader.page.getByLabel("Details").fill("Copied from a book.");
+  await reader.page.getByRole("button", { name: "Send report" }).click();
+  await expect(reader.page.getByText("Our staff will read your report.")).toBeVisible();
+
+  await page.goto("/ops/reports");
+  await page.getByRole("table", { name: "Reported articles" }).or(page.getByRole("region", { name: "Reported articles" })).getByRole("link", { name: author.title }).click();
+  await expect(page.getByText("Copied from a book.")).toBeVisible();
+  await page.getByLabel("Reason", { exact: true }).fill("Copied work isn’t allowed.");
+  await page.getByRole("button", { name: "Remove article" }).click();
+  await expect(page.getByRole("button", { name: "Restore article" })).toBeVisible();
+  for (const path of places) expect(await shown(path), path).toBe(false);
+  for (const path of [...pages, `/report/${author.handle}`]) expect((await reader.page.request.get(path)).status(), path).toBe(404);
+  await author.page.goto(await emailLink(author.email, "Your SkillStudio article was removed"));
+  await expect(author.page.getByText("Copied work isn’t allowed.")).toBeVisible();
+
+  await page.getByLabel("Publishing rights").selectOption("blocked");
+  await page.getByRole("button", { name: "Save publishing rights" }).click();
+  await expect(page.getByText("Publishing rights saved")).toBeVisible();
+  await author.page.goto("/write");
+  await expect(author.page.getByText("Our staff have stopped this account from publishing.")).toBeVisible();
+  await page.goto(`/ops/audit?q=${author.handle}`);
+  await expect(page.getByRole("cell", { name: "Removed an article" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Copied work isn’t allowed." })).toBeVisible();
+  const [{ id: authorId }] = await sql`select id from users where email = ${author.email}`;
+  for (const path of ["/ops/reviews", `/ops/reports?q=${author.handle}`, `/ops/articles/${author.id}`, "/ops/topics", "/ops/people", `/ops/people/${authorId}`, "/ops/audit"]) await fits(page, path);
   expect(problems).toEqual([]);
+});
+
+test("staff add, rename, move and retire topics", async ({ page, browser, extraHTTPHeaders }) => {
+  const { page: author } = await writer(browser, extraHTTPHeaders);
+  await superuser(page);
+  await openOperations(page);
+  await page.goto("/ops/topics");
+  const name = `Topic ${randomUUID().slice(0, 8)}`;
+  await page.getByLabel("New topic").fill(name);
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByLabel(`Name of ${name}`)).toBeVisible();
+  await page.getByLabel(`Name of ${name}`).fill(`${name} renamed`);
+  await page.getByRole("button", { name: `Rename ${name}` }).click();
+  await expect(page.getByLabel(`Name of ${name} renamed`)).toBeVisible();
+  await page.getByRole("button", { name: `Move ${name} renamed up` }).click();
+  await expect(page.getByRole("button", { name: `Move ${name} renamed down` })).toBeEnabled();
+  await author.goto("/write/new");
+  await expect(author.getByRole("option", { name: `${name} renamed` })).toHaveCount(1);
+  await page.getByRole("button", { name: `Retire ${name} renamed` }).click();
+  await expect(page.getByRole("button", { name: `Bring back ${name} renamed` })).toBeVisible();
+  await author.reload();
+  await expect(author.getByRole("option", { name: `${name} renamed` })).toHaveCount(0);
 });
 
 test("each new sign-in needs a second factor before Operations opens", async ({ page, browser, extraHTTPHeaders }) => {
@@ -202,98 +197,39 @@ test("each new sign-in needs a second factor before Operations opens", async ({ 
   await expect(other.getByRole("navigation", { name: "Operations" })).toBeVisible();
 });
 
-test("a superuser revokes a certificate and it stops verifying", async ({ page, browser, extraHTTPHeaders }) => {
-  const learner = await person(browser, extraHTTPHeaders);
-  await learner.page.goto("/courses/linux-fundamentals");
-  await learner.page.getByRole("button", { name: "Enroll for free" }).click();
-  for (const next of ["Compose commands", "Inspect processes", "Read file permissions"]) {
-    await learner.page.getByRole("button", { name: "Complete and continue" }).click();
-    await expect(learner.page.getByRole("heading", { level: 1 })).toHaveText(next);
-  }
-  await learner.page.getByRole("button", { name: "Complete and continue" }).click();
-  await learner.page.getByRole("link", { name: "Get your certificate" }).click();
-  await learner.page.getByRole("button", { name: "Get certificate for Linux Fundamentals" }).click();
-  await learner.page.getByRole("link", { name: "Public page for Linux Fundamentals" }).click();
-  await expect(learner.page.getByRole("heading", { name: "Valid certificate" })).toBeVisible();
-
-  await superuser(page);
-  await openOperations(page);
-  await page.goto(`/ops/certificates?q=${encodeURIComponent(learner.email)}`);
-  await page.locator("td a").click();
-  page.on("dialog", (dialog) => dialog.accept());
-  await page.getByLabel("Reason").fill("Issued by mistake");
-  await page.getByRole("button", { name: "Revoke certificate" }).click();
-  await expect(page.getByRole("button", { name: "Restore certificate" })).toBeVisible();
-  await learner.page.reload();
-  await expect(learner.page.getByRole("heading", { name: "No longer valid" })).toBeVisible();
-  await expect(learner.page.getByText("Test Learner")).toHaveCount(0);
-  await learner.page.goto("/certificates");
-  await expect(learner.page.getByText("This certificate was revoked.")).toBeVisible();
-  await page.goto("/ops/audit");
-  await expect(page.getByText(/Issued by mistake/).first()).toBeVisible();
-});
-
 test("a deactivated account is signed out at once and can't sign in until reactivated", async ({ page, browser, extraHTTPHeaders }) => {
-  const learner = await person(browser, extraHTTPHeaders);
+  const member = await person(browser, extraHTTPHeaders);
   await superuser(page);
   await openOperations(page);
   page.on("dialog", (dialog) => dialog.accept());
-  await page.goto(`/ops/people?q=${encodeURIComponent(learner.email)}`);
-  await page.getByRole("link", { name: learner.email }).click();
+  await page.goto(`/ops/people?q=${encodeURIComponent(member.email)}`);
+  await page.getByRole("link", { name: member.email }).click();
   await page.getByLabel("Reason").fill("Reported spam");
   await page.getByRole("button", { name: "Deactivate account" }).click();
   await expect(page.getByRole("button", { name: "Reactivate account" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Reported spam" })).toBeVisible();
 
-  await learner.page.goto("/learn");
-  await expect(learner.page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await signIn(learner.page, learner.email);
-  await expect(learner.page.locator(".form-message--error")).toContainText("may be deactivated");
+  await member.page.goto("/library");
+  await expect(member.page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await signIn(member.page, member.email);
+  await expect(member.page.locator(".form-message--error")).toContainText("may be deactivated");
   await page.getByLabel("Reason").fill("Mistake");
   await page.getByRole("button", { name: "Reactivate account" }).click();
   await expect(page.getByRole("button", { name: "Deactivate account" })).toBeVisible();
-  await learner.page.goto("/sign-in?next=%2Flearn");
-  await signIn(learner.page, learner.email);
-  await learner.page.waitForURL("**/learn");
+  await member.page.goto("/sign-in?next=%2Flibrary");
+  await signIn(member.page, member.email);
+  await member.page.waitForURL("**/library");
 
   await page.goto("/ops/audit");
-  await page.getByLabel("Email or course address").fill(learner.email);
+  await page.getByLabel("Email or article address").fill(member.email);
   await page.getByLabel("Action").selectOption("person.deactivated");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByText("1 event", { exact: true })).toBeVisible();
   await page.goto("/ops/audit?from=2026-02-31&action=constructor&page=9e9");
   await expect(page.getByRole("heading", { name: "Audit history" })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 720 });
-  for (const path of [page.url(), `/ops/people?q=${encodeURIComponent(learner.email)}`]) {
+  for (const path of [page.url(), `/ops/people?q=${encodeURIComponent(member.email)}`]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
-  }
-});
-
-test("only a course's owner sees its reports and learner export", async ({ page, browser, extraHTTPHeaders }) => {
-  const [owner, other] = await Promise.all([person(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), newLearner(page, "/courses/container-workflows")]);
-  await sql`update users set role = 'instructor' where email in (${owner.email}, ${other.email})`;
-  const [course] = await sql`update courses set owner_id = (select id from users where email = ${owner.email}) where slug = 'container-workflows' returning id`;
-  await page.getByRole("button", { name: "Enroll for free" }).click();
-  await page.getByRole("button", { name: "Complete and continue" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up a development container");
-
-  const reports = `/studio/${course.id}/reports`;
-  await owner.page.goto(`/studio/${course.id}`);
-  await owner.page.getByRole("link", { name: "Reports" }).click();
-  await expect(owner.page.getByRole("heading", { name: "Lessons finished" })).toBeVisible();
-  await expect(owner.page.getByRole("cell", { name: "1 of 4" }).first()).toBeVisible();
-  const [download] = await Promise.all([owner.page.waitForEvent("download"), owner.page.getByRole("link", { name: "Download CSV" }).click()]);
-  expect(download.suggestedFilename()).toBe("container-workflows-learners.csv");
-  const csv = await owner.page.request.get(`${reports}/learners.csv`);
-  expect(csv.headers()["cache-control"]).toBe("private, no-store");
-  expect(await csv.text()).toMatch(/"Test Learner",1,"In progress",1,4,/);
-  expect(await csv.text()).not.toContain("@");
-  await owner.page.setViewportSize({ width: 320, height: 720 });
-  await owner.page.reload();
-  expect(await owner.page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  for (const path of [reports, `${reports}/learners.csv`]) {
-    expect((await other.page.request.get(path)).status(), path).toBe(404);
-    expect((await page.request.get(path)).status(), path).toBe(404);
   }
 });

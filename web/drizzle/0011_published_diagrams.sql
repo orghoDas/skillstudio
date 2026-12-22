@@ -1,0 +1,2 @@
+ALTER TABLE "diagrams" ADD COLUMN "published" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "diagrams_unpublished_idx" ON "diagrams" USING btree ("created_at") WHERE not "diagrams"."published";

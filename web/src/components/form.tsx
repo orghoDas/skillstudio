@@ -9,7 +9,8 @@ export function SubmitButton({ children, pending, disabled, label, className = "
 }) {
   const status = useFormStatus();
   const busy = pending ?? status.pending;
-  return <button type="submit" className={className} disabled={busy || disabled} aria-busy={busy} aria-label={label}>{busy ? "Please wait…" : children}</button>;
+  // Disabling the button someone just pressed would drop their place on the page, so while busy it only ignores presses.
+  return <button type="submit" className={className} disabled={disabled && !busy} aria-disabled={busy || undefined} aria-busy={busy} aria-label={label} onClick={(event) => { if (busy) event.preventDefault(); }}>{busy ? "Please wait…" : children}</button>;
 }
 
 export function FormMessage({ error, ok }: { error?: string; ok?: string }) {

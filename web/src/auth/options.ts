@@ -22,7 +22,7 @@ type Settings = {
 };
 
 const displayName = (name: unknown) =>
-  (typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 80) : "") || "Learner";
+  (typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 80) : "") || "Reader";
 
 export function authOptions(settings: Settings) {
   const { db, sendEmail } = settings;
@@ -38,7 +38,7 @@ export function authOptions(settings: Settings) {
     }),
     user: {
       additionalFields: {
-        role: { type: "string", required: false, defaultValue: "student", input: false },
+        role: { type: "string", required: false, defaultValue: "member", input: false },
         disabledAt: { type: "date", required: false, input: false, returned: false },
       },
     },

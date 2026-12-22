@@ -8,34 +8,35 @@ web
 
 ## Users
 
-People who work in tech, broadly: developers, plus design, data and infrastructure people, matching the four course topics (confirmed 2026-12-22). They come to add a practical skill. Instructors write courses in the Studio, and staff review and publish them in Operations.
+People who work in tech, broadly: developers and researchers first, plus design, data and infrastructure people. Readers come to understand one topic properly. Authors come to teach something they know. Staff review first articles and handle reports in Operations.
 
 ## Product Purpose
 
-Free courses for tech workers. A learner enrolls, works through lessons and quizzes in order, passes a final exam where the course has one, and gets a certificate that anyone can verify.
+A place to teach through articles. An author picks a topic and explains it in sections, with diagrams, code and math. Anyone can read. SkillStudio changed from courses to articles on 2026-12-22, at the owner's request.
 
 ## Positioning
 
-Learn by building (the owner's choice of main message, 2026-12-22). Today lessons are articles, videos and quizzes. There are no coding exercises, so copy must not claim them.
+"Deep dives, one section at a time." (the owner's choice of main message, 2026-12-22). Readers can't run code or do exercises here, so copy must not claim it.
 
 ## Capabilities and Constraints
 
-- Every course is free. Enrolling needs an account, and guests can open preview lessons.
-- Courses are versioned. A reviewer publishes each version, and learners stay on the version they started.
-- Learners mark lessons complete themselves. Quizzes and exams are graded by the server.
-- Certificates have a 16-character code and a public check page. They are in English only.
-- The browser policy allows only the site's own scripts, styles and images, plus YouTube and Vimeo video. Inline styles are blocked.
+- Everything is free. Reading needs no account. Saving articles, keeping progress, reporting and writing do.
+- Anyone with a verified email can write. Staff review an author's first article, and after that the author publishes directly. Staff can take that right away.
+- Published articles don't change while the author works on an update.
+- There are no comments, likes or followers in the first version, and no courses, quizzes or certificates.
+- English only.
+- The browser policy allows only the site's own scripts, styles and images. Inline styles are blocked.
 
 ## Brand Commitments
 
 - The name SkillStudio stays.
 - The site stays dark, and strictly black and white: no hue anywhere (owner's request, 2026-12-22).
 - Code or terminal typefaces and their style set the look: technical and developer-specific (owner's request, 2026-12-22).
-- The chosen look is "The Code Editor": the site reads like a code editor whose files are courses (2026-12-22).
+- The chosen look is "The Code Editor": the site reads like a code editor whose files are articles (2026-12-22).
 
 ## Evidence on Hand
 
-The catalog in development is sample content. There are no testimonials, customers, usage numbers or partners, and none may be invented.
+The articles in development are samples. There are no testimonials, customers, usage numbers or partners, and none may be invented.
 
 ## Accessibility & Inclusion
 

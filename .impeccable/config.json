@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "stix two math",
+        "createdAt": "2026-12-22T17:25:08.010Z",
+        "reason": "Claude: formulas need a font with math tables; without it matrix brackets did not stretch in Chromium. Used only on math elements."
+      }
+    ]
+  }
+}

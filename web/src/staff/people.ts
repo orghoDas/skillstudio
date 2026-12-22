@@ -1,11 +1,11 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, lt, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { recordAudit, type AuditAction } from "@/audit/record";
 import { database, type Database } from "@/db/client";
 import {
-  auditEvents, courses, courseVersions, enrollments, lessonCompletions, permissions, sessions, staffAuthenticators, staffGrants, userRole, users,
+  articles, auditEvents, permissions, sessions, staffAuthenticators, staffGrants, topics, userRole, users,
 } from "@/db/schema";
 import { withIncluded } from "./labels";
 import { staffPermissions, type Permission } from "./permissions";
@@ -106,7 +106,7 @@ async function supportPerson(actorId: string, targetId: string, change: (tx: Tra
   });
 }
 
-/** Deactivating ends every session at once and blocks sign-in. Courses, progress and certificates stay. */
+/** Deactivating ends every session at once and blocks sign-in. Articles stay. */
 export async function setDeactivated(actorId: string, targetId: string, deactivated: boolean, reason: string) {
   return supportPerson(actorId, targetId, async (tx, target) => {
     if (Boolean(target.disabledAt) === deactivated) return false;
@@ -126,18 +126,6 @@ export async function signOutEverywhere(actorId: string, targetId: string) {
   });
 }
 
-/** What support staff see of someone's learning: courses and progress, not notes or answers. */
-export async function listPersonCourses(userId: string) {
-  const db = database();
-  const done = db.select({ enrollmentId: lessonCompletions.enrollmentId, done: count().as("done") })
-    .from(lessonCompletions).groupBy(lessonCompletions.enrollmentId).as("done_lessons");
-  return db.select({
-    id: enrollments.id, title: courseVersions.title, status: enrollments.status, enrolledAt: enrollments.enrolledAt,
-    done: sql<number>`coalesce(${done.done}, 0)`.mapWith(Number),
-  }).from(enrollments).innerJoin(courseVersions, eq(courseVersions.id, enrollments.versionId)).leftJoin(done, eq(done.enrollmentId, enrollments.id))
-    .where(eq(enrollments.userId, userId)).orderBy(desc(enrollments.enrolledAt)).limit(100);
-}
-
 export type AuditFilter = { targetId?: string; action?: AuditAction; query?: string; from?: Date; before?: Date };
 
 export async function listAudit(page: number, { targetId, action, query, from, before }: AuditFilter = {}) {
@@ -150,21 +138,22 @@ export async function listAudit(page: number, { targetId, action, query, from, b
     action ? eq(auditEvents.action, action) : undefined,
     from ? gte(auditEvents.createdAt, from) : undefined,
     before ? lt(auditEvents.createdAt, before) : undefined,
-    pattern ? or(ilike(actor.email, pattern), ilike(target.email, pattern), ilike(courses.slug, pattern)) : undefined,
+    pattern ? or(ilike(actor.email, pattern), ilike(target.email, pattern), ilike(articles.slug, pattern)) : undefined,
   );
   const [{ total }] = await db.select({ total: count() }).from(auditEvents)
     .leftJoin(actor, eq(actor.id, auditEvents.actorId))
     .leftJoin(target, eq(target.id, auditEvents.targetId))
-    .leftJoin(courses, eq(courses.id, auditEvents.targetId)).where(where);
+    .leftJoin(articles, eq(articles.id, auditEvents.targetId)).where(where);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pageCount);
   const items = await db.select({
     id: auditEvents.id, action: auditEvents.action, detail: auditEvents.detail, createdAt: auditEvents.createdAt,
-    actor: actor.email, person: target.email, course: courses.slug,
+    actor: actor.email, person: target.email, article: articles.slug, topic: topics.name,
   }).from(auditEvents)
     .leftJoin(actor, eq(actor.id, auditEvents.actorId))
     .leftJoin(target, eq(target.id, auditEvents.targetId))
-    .leftJoin(courses, eq(courses.id, auditEvents.targetId))
+    .leftJoin(articles, eq(articles.id, auditEvents.targetId))
+    .leftJoin(topics, eq(topics.id, auditEvents.targetId))
     .where(where).orderBy(desc(auditEvents.createdAt), desc(auditEvents.id)).limit(pageSize).offset((current - 1) * pageSize);
   return { items, total, page: current, pageCount };
 }

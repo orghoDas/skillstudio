@@ -5,12 +5,12 @@ import { Check, Copy } from "lucide-react";
 
 const label = { idle: "Copy", done: "Copied", failed: "Select and copy" } as const;
 
-export function CodeBlock({ language, children }: { language?: string; children: React.ReactNode }) {
+export function CodeBlock({ language, title, numbered, children }: { language?: string; title?: string; numbered?: boolean; children: React.ReactNode }) {
   const block = useRef<HTMLPreElement>(null);
   const [state, setState] = useState<keyof typeof label>("idle");
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(block.current?.innerText.replace(/\n$/, "") ?? "");
+      await navigator.clipboard.writeText(block.current?.textContent.replace(/\n$/, "") ?? "");
       setState("done");
     } catch {
       setState("failed");
@@ -20,10 +20,10 @@ export function CodeBlock({ language, children }: { language?: string; children:
   return (
     <div className="code-block">
       <div className="code-bar">
-        <span>{language ?? "text"}</span>
+        <span>{title && <strong>{title}</strong>}{language ?? "text"}</span>
         <button type="button" onClick={copy}>{state === "done" ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />} <span aria-live="polite">{label[state]}</span></button>
       </div>
-      <pre ref={block} tabIndex={0}>{children}</pre>
+      <pre ref={block} tabIndex={0} className={numbered ? "numbered" : undefined}>{children}</pre>
     </div>
   );
 }

@@ -50,17 +50,17 @@ const accountsOf = async (email: string) => database().select({ provider: accoun
 const sessionsOf = (userId: string) => database().select().from(sessions).where(eq(sessions.userId, userId));
 
 test("return links can't leave the app", () => {
-  assert.equal(safeNext("/courses/a?x=1"), "/courses/a?x=1");
+  assert.equal(safeNext("/articles/a?x=1"), "/articles/a?x=1");
   for (const bad of ["//evil.test", "/\\evil.test", "https://evil.test", "javascript:alert(1)", "/a\\b", "/\t/evil.test", "", undefined, ["/a"]]) {
-    assert.equal(safeNext(bad), "/learn");
+    assert.equal(safeNext(bad), "/library");
   }
 });
 
-test("Google signs up a verified address as a student", async () => {
-  const email = `${randomUUID()}@instructor.com`;
+test("Google signs up a verified address as a member", async () => {
+  const email = `${randomUUID()}@example.com`;
   assert.equal((await google(email)).status, 200);
   const [row] = await accountsOf(email);
-  assert.deepEqual([row.provider, row.role, row.verified], ["google", "student", true]);
+  assert.deepEqual([row.provider, row.role, row.verified], ["google", "member", true]);
   assert.equal((await sessionsOf(row.userId)).length, 1);
 });
 
@@ -106,7 +106,7 @@ test("signing up can't choose a role or reveal an existing account", async () =>
   const email = `${randomUUID()}@example.test`;
   const elevated = await post("/sign-up/email", { name: "A", email, password: "long-enough-password", role: "admin", emailVerified: true });
   const [row] = await accountsOf(email);
-  if (elevated.status === 200) assert.deepEqual([row.role, row.verified], ["student", false]);
+  if (elevated.status === 200) assert.deepEqual([row.role, row.verified], ["member", false]);
   else assert.equal(row, undefined);
 
   const known = await makeUser();

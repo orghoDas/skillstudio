@@ -1,79 +1,37 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { emailLink, newLearner, password, signIn, signUp, test } from "./helpers";
+import { emailLink, newMember, password, signIn, signUp, test } from "./helpers";
 
-test("a student registers, verifies, enrolls, resumes, and finishes a course", async ({ page }) => {
-  const problems: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error" && /content security policy|hydrat/i.test(message.text())) problems.push(message.text());
-  });
-
-  await page.goto("/courses/sql-for-curious-builders");
-  await page.getByRole("link", { name: "Sign in to enroll" }).click();
+test("a new person registers from an article, verifies, and comes back to it", async ({ page }) => {
+  await page.goto("/articles/reading-a-query-plan");
+  await page.getByRole("link", { name: "Sign in to save" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByRole("link", { name: "Create an account" }).click();
   await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
   const email = `${randomUUID()}@example.test`;
   await signUp(page, email);
 
-  await page.goto("/sign-in?next=%2Fcourses%2Fsql-for-curious-builders");
+  await page.goto("/sign-in?next=%2Farticles%2Freading-a-query-plan");
   await signIn(page, email);
   await expect(page.getByText("Verify your email before signing in.")).toBeVisible();
 
   await page.goto(await emailLink(email, "Verify your SkillStudio email"));
   await signIn(page, email);
-  await page.waitForURL("**/courses/sql-for-curious-builders");
-  await page.getByRole("button", { name: "Enroll for free" }).click();
-
-  await expect(page.getByRole("heading", { name: "Select, filter, and sort", level: 1 })).toBeVisible();
-  await expect(page.getByText("Lesson 1 of 4")).toBeVisible();
-  await page.getByLabel("Your notes").fill("Remember <b>WHERE</b> runs first");
-  await page.getByRole("button", { name: "Save note" }).click();
-  await expect(page.getByText("Note saved")).toBeVisible();
-  await expect(page.getByLabel("Your notes")).toHaveValue("Remember <b>WHERE</b> runs first");
-  await page.getByRole("button", { name: "Bookmark", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Remove bookmark" })).toBeVisible();
-  await page.getByRole("button", { name: "Complete and continue" }).click();
-
-  await expect(page.getByRole("heading", { name: "Join related tables", level: 1 })).toBeVisible();
-  await expect(page.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
-
-  await page.goto("/saved");
-  await expect(page.getByText("Remember <b>WHERE</b> runs first")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Select, filter, and sort" })).toHaveCount(2);
-
-  await page.goto("/learn");
-  await expect(page.getByText("1 of 4 lessons")).toBeVisible();
-  await page.getByRole("link", { name: "Continue learning" }).click();
-  await expect(page.getByRole("heading", { name: "Join related tables", level: 1 })).toBeVisible();
-  for (const next of ["Aggregate with groups", "Rank rows with window functions"]) {
-    await page.getByRole("button", { name: "Complete and continue" }).click();
-    await expect(page.getByRole("heading", { name: next, level: 1 })).toBeVisible();
-  }
-  await page.getByRole("button", { name: "Complete and continue" }).click();
-  await expect(page.getByText("You finished SQL for Curious Builders.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Completed" })).toBeVisible();
-  await expect(page.getByText("4 of 4 lessons")).toBeVisible();
-  expect(problems).toEqual([]);
+  await page.waitForURL("**/articles/reading-a-query-plan");
+  await expect(page.getByRole("button", { name: "Save Reading a PostgreSQL" })).toBeVisible();
 });
 
-test("guests can open previews but no other lesson or workspace page", async ({ page, request }) => {
-  await page.goto("/courses/interface-systems");
-  await page.getByRole("main").getByRole("listitem").filter({ hasText: "Preview" }).getByRole("link").click();
-  await expect(page.getByText("This sample lesson is open to everyone.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Complete and continue" })).toHaveCount(0);
-  await expect(page.getByText("Design for contrast")).toBeVisible();
-  expect(await (await request.get(page.url())).text()).not.toContain("Private lesson content fixture.");
-  for (const path of ["/learn", "/saved", "/account", "/learn/interface-systems"]) {
+test("guests are sent to sign in from every private page", async ({ request }) => {
+  for (const path of ["/library", "/account", "/write", "/write/new", "/ops", "/ops/reports", "/report/reading-a-query-plan"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toContain("/sign-in");
   }
-  expect((await request.get("/courses/interface-systems/lessons/not-an-id")).status()).toBe(404);
+  for (const path of ["/courses", "/learn", "/studio", "/certificates", "/verify"]) expect((await request.get(path)).status(), path).toBe(404);
 });
 
 test("a reset link signs out other devices and works once", async ({ page, browser, extraHTTPHeaders }) => {
-  const email = await newLearner(page);
+  const email = await newMember(page);
   const other = await browser.newContext({ extraHTTPHeaders });
   const phone = await other.newPage();
   await phone.goto("/forgot-password");
@@ -86,20 +44,20 @@ test("a reset link signs out other devices and works once", async ({ page, brows
   await phone.getByRole("button", { name: "Save new password" }).click();
   await expect(phone.getByText("Password changed. Sign in with your new password.")).toBeVisible();
 
-  await page.goto("/learn");
+  await page.goto("/library");
   await expect(page).toHaveURL(/\/sign-in/);
   await signIn(page, email);
   await expect(page.getByText("That email and password don’t match.")).toBeVisible();
   await phone.goto(link);
   await expect(phone.getByRole("heading", { name: "Link expired" })).toBeVisible();
   await signIn(page, email, "a-different-password-2");
-  await page.waitForURL("**/learn");
+  await page.waitForURL("**/library");
   await other.close();
 });
 
 test("account settings change the name and password, then sign out", async ({ page }) => {
-  await newLearner(page, "/account");
-  await page.getByLabel("Name", { exact: true }).fill("Renamed Learner");
+  await newMember(page, "/account");
+  await page.getByLabel("Name", { exact: true }).fill("Renamed Member");
   await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.getByText("Name saved")).toBeVisible();
   await page.getByLabel("Current password").fill("wrong-password-0");
@@ -117,40 +75,25 @@ test("account settings change the name and password, then sign out", async ({ pa
 });
 
 test("return links stay in the app and private pages aren't cached", async ({ page }) => {
-  const email = await newLearner(page);
-  const private_ = await page.request.get("/learn");
+  const email = await newMember(page);
+  const private_ = await page.request.get("/library");
   expect(private_.headers()["cache-control"]).toContain("no-store");
   expect(private_.headers()["content-security-policy"]).toContain("'strict-dynamic'");
   await page.context().clearCookies();
   await page.goto("/sign-in?next=https%3A%2F%2Fevil.test");
   await signIn(page, email);
-  await page.waitForURL("http://127.0.0.1:3100/learn");
+  await page.waitForURL("http://127.0.0.1:3100/library");
 });
 
-test("workspace and lesson pages fit a phone, and sheets open", async ({ page }) => {
+test("private pages and filters fit a phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await newLearner(page, "/courses/linux-fundamentals");
-  await page.getByRole("button", { name: "Add to wishlist" }).click();
-  await expect(page.getByRole("button", { name: "Remove from wishlist" })).toBeVisible();
-  await page.goto("/saved");
-  await expect(page.getByRole("main").getByRole("link", { name: "Linux Fundamentals" })).toBeVisible();
-  await page.goto("/courses/linux-fundamentals");
-  await page.getByRole("button", { name: "Enroll for free" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Navigate and inspect files");
-  const outline = page.getByRole("complementary", { name: "Course lessons" });
-  await expect(outline).toBeHidden();
-  await page.getByRole("button", { name: "Lessons" }).click();
-  await expect(outline.getByText("Inspect processes")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(outline).toBeHidden();
-  const lesson = page.url();
-  for (const path of [lesson, "/learn", "/saved", "/account", "/courses", "/courses/linux-fundamentals"]) {
+  await newMember(page);
+  for (const path of ["/library", "/account", "/write", "/report/reading-a-query-plan", "/rules", "/terms", "/privacy", "/articles"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(320);
   }
-  await page.goto("/courses");
-  await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByRole("combobox", { name: "Topic", exact: true }).selectOption("data");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.getByRole("heading", { name: "2 courses" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Topic", exact: true }).selectOption("system-design");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/topic=system-design/);
+  await expect(page.getByRole("main").getByRole("link", { name: "System design from scratch" })).toBeVisible();
 });

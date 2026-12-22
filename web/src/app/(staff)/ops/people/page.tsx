@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { SearchParams } from "@/catalog/filters";
+import type { SearchParams } from "@/articles/filters";
 import { OpsNav, pageNumber, Pages } from "@/components/ops";
 import { TableScroll } from "@/components/table-scroll";
 import { requireStaff } from "@/staff/access";

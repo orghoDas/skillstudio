@@ -6,7 +6,7 @@ title = "skillstudio"
 useDefault = true
 
 [allowlist]
-description = "Vendored virtualenvs (to be untracked, see AUDIT_REPORT.md REPO-01) and placeholder-only example files"
+description = "Vendored virtualenvs and placeholder-only example files"
 paths = [
   '''(^|/)venv/''',
   '''(^|/)\.venv/''',

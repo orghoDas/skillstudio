@@ -14,7 +14,7 @@ const limit = 5;
 function stored(): Tab[] {
   try {
     const tabs: unknown = JSON.parse(sessionStorage.getItem(tabsKey) ?? "[]");
-    return Array.isArray(tabs) ? tabs.filter((tab) => typeof tab?.href === "string" && tab.href.startsWith("/courses/") && typeof tab.title === "string") : [];
+    return Array.isArray(tabs) ? tabs.filter((tab) => typeof tab?.href === "string" && tab.href.startsWith("/articles/") && typeof tab.title === "string") : [];
   } catch {
     return [];
   }
@@ -27,7 +27,7 @@ function store(tabs: Tab[]) {
 }
 
 /**
- * The courses and lessons opened in this browser tab, like files in an editor.
+ * The articles and sections opened in this browser tab, like files in an editor.
  * Any other page shows as a tab only while it's open, so private pages leave no trace.
  */
 export function OpenTabs() {
@@ -43,7 +43,7 @@ export function OpenTabs() {
       const name = path === "/" ? "Home" : document.title.replace(/ \| SkillStudio$/, "");
       setTitle(name);
       const open = stored();
-      if (path.startsWith("/courses/") && !document.querySelector("main .message-page")) {
+      if (path.startsWith("/articles/") && !document.querySelector("main .message-page")) {
         const known = open.find((tab) => tab.href === path);
         if (known) known.title = name; else open.push({ href: path, title: name });
       }

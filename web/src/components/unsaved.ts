@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 // Forms with typed text that hasn't been saved. Shared, so any link or button on the page can ask first.
 const unsaved = new Set<HTMLFormElement>();
 const listeners = new Set<() => void>();
+// Forms that can save themselves. Each returns whether everything typed is now stored.
+const autosaves = new Map<HTMLFormElement, () => Promise<boolean>>();
 const question = "You have unsaved changes. Continue without saving them?";
 
 function mark(form: HTMLFormElement, dirty: boolean) {
@@ -21,8 +23,13 @@ function subscribe(listener: () => void) {
 /** Whether anything on the page is waiting to be saved. */
 export const useUnsaved = () => useSyncExternalStore(subscribe, () => unsaved.size > 0, () => false);
 
-/** False when another form has unsaved changes and the person chose to stay. */
-export function mayLeave(submitting?: HTMLFormElement) {
+/** False when another form has unsaved changes and the person chose to stay. Forms that save themselves do so first. */
+export async function mayLeave(submitting?: HTMLFormElement) {
+  for (const form of [...unsaved]) if (form !== submitting && await autosaves.get(form)?.()) mark(form, false);
+  return confirmLeave(submitting);
+}
+
+function confirmLeave(submitting?: HTMLFormElement) {
   const others = [...unsaved].filter((form) => form !== submitting);
   if (!others.length) return true;
   if (!window.confirm(question)) return false;
@@ -34,12 +41,13 @@ const contents = (form: HTMLFormElement) => JSON.stringify([...new FormData(form
 
 function onClick(event: MouseEvent) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = (event.target as Element | null)?.closest?.("a[href]");
+  const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
   if (!link || link.getAttribute("target") === "_blank" || link.hasAttribute("download") || link.getAttribute("href")!.startsWith("#")) return;
-  if (!mayLeave()) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
+  if (!unsaved.size) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  // Nothing is unsaved by the second click, so it goes through.
+  void mayLeave().then((leave) => { if (leave) link.click(); });
 }
 
 function onUnload(event: BeforeUnloadEvent) {
@@ -49,7 +57,7 @@ function onUnload(event: BeforeUnloadEvent) {
 /** Browsers that support it also ask before Back and Forward. */
 function onNavigate(event: Event) {
   const { navigationType, cancelable } = event as Event & { navigationType?: string };
-  if (navigationType === "traverse" && cancelable && !mayLeave()) event.preventDefault();
+  if (navigationType === "traverse" && cancelable && !confirmLeave()) event.preventDefault();
 }
 
 subscribeToPage();
@@ -59,6 +67,20 @@ function subscribeToPage() {
   document.addEventListener("click", onClick, true);
   window.addEventListener("beforeunload", onUnload);
   (window as Window & { navigation?: EventTarget }).navigation?.addEventListener("navigate", onNavigate);
+}
+
+/** For a form that saves itself: says whether it has anything unsaved, and how to save it now. */
+export function useAutosave(ref: RefObject<HTMLFormElement | null>, dirty: boolean, save: () => Promise<boolean>) {
+  useEffect(() => {
+    const form = ref.current;
+    if (!form) return;
+    mark(form, dirty);
+    autosaves.set(form, save);
+    return () => {
+      mark(form, false);
+      autosaves.delete(form);
+    };
+  }, [ref, dirty, save]);
 }
 
 /** Watches a form for unsaved changes. Pass a new `saved` value whenever its contents have been stored. */

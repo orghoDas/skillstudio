@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/auth/paths";
 import { googleCredentials } from "@/auth/server";
 import { currentUser } from "@/auth/session";
-import type { SearchParams } from "@/catalog/filters";
+import type { SearchParams } from "@/articles/filters";
 import { SignInForm } from "@/components/auth-forms";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -24,5 +24,5 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<S
   const problem = error ? problems[error] ?? "That sign-in didn’t work. Please try again." : undefined;
   const notice = params.reset === "1" ? "Password changed. Sign in with your new password."
     : params.verified === "1" ? "Email verified. Sign in to continue." : undefined;
-  return <><h1>Sign in</h1>{next.startsWith("/courses/") && <p>Enrolling is free. You’ll come straight back to the course.</p>}<SignInForm next={next} google={Boolean(googleCredentials())} problem={problem} notice={notice} /></>;
+  return <><h1>Sign in</h1><SignInForm next={next} google={Boolean(googleCredentials())} problem={problem} notice={notice} /></>;
 }

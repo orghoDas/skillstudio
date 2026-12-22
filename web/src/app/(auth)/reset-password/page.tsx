@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { SearchParams } from "@/catalog/filters";
+import type { SearchParams } from "@/articles/filters";
 import { ResetPasswordForm } from "@/components/auth-forms";
 
 export const metadata: Metadata = { title: "Choose a new password", referrer: "no-referrer" };

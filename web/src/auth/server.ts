@@ -25,7 +25,7 @@ function createAuth() {
     baseURL: required("BETTER_AUTH_URL"),
     secret: required("BETTER_AUTH_SECRET"),
     google: googleCredentials(),
-    sendEmail,
+    sendEmail: (email) => sendEmail(email),
     background: (work) => after(() => work),
     clientAddressHeader: clientAddressHeader(),
   }));

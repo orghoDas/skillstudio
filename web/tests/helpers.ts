@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { expect, test as base, type Page } from "@playwright/test";
 
 const outbox = ".outbox";
-export const password = "learn-by-building-1";
+export const password = "one-section-at-a-time-1";
 
 // Each test gets its own client address, so sign-in limits don't leak between tests.
 export const test = base.extend({
@@ -27,7 +27,7 @@ export async function emailLink(to: string, subject: string) {
 }
 
 export async function signUp(page: Page, email: string) {
-  await page.getByLabel("Name", { exact: true }).fill("Test Learner");
+  await page.getByLabel("Name", { exact: true }).fill("Test Member");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -40,7 +40,7 @@ export async function signIn(page: Page, email: string, secret = password) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-export async function newLearner(page: Page, next = "/learn") {
+export async function newMember(page: Page, next = "/library") {
   const email = `${randomUUID()}@example.test`;
   await page.goto(`/sign-up?next=${encodeURIComponent(next)}`);
   await signUp(page, email);
@@ -49,4 +49,17 @@ export async function newLearner(page: Page, next = "/learn") {
   await signIn(page, email);
   await page.waitForURL(`**${next}`);
   return email;
+}
+
+/** Checks that the page never scrolls sideways, on a small phone and then on a larger one with text at 200%. */
+export async function fitsPhones(page: Page) {
+  const size = page.viewportSize()!;
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await width(), page.url()).toBe(320);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  expect(await width(), `${page.url()} with large text`).toBe(390);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.setViewportSize(size);
 }
