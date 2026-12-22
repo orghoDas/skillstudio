@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { database } from "@/db/client";
-import { categories, courseModules, courses, courseVersions, lessons } from "@/db/schema";
+import { assessments, categories, courseModules, courses, courseVersions, lessons } from "@/db/schema";
 import type { CatalogFilters } from "./filters";
 
 const publicCourse = eq(courses.status, "published");
@@ -87,8 +87,12 @@ export async function getPublicCourse(slug: string) {
       modules.set(row.moduleId, module);
     }
 
+    const checks = await tx.select({ lessonId: assessments.lessonId }).from(assessments).where(eq(assessments.versionId, course.versionId));
     const { versionId, ...details } = course;
-    return { ...details, modules: [...modules.values()] };
+    return {
+      ...details, modules: [...modules.values()],
+      quizCount: checks.filter((check) => check.lessonId).length, hasExam: checks.some((check) => !check.lessonId),
+    };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 

@@ -24,6 +24,9 @@ export function wholeNumber(form: FormData, name: string, label: string, min: nu
   return value;
 }
 
+export const optionalNumber = (form: FormData, name: string, label: string, min: number, max: number) =>
+  form.get(name) ? wholeNumber(form, name, label, min, max) : null;
+
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const isId = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
 

@@ -7,3 +7,5 @@ The home page leads with search beside the hero image and follows with a short c
 The learning workspace leads with the course to continue. The lesson page pairs a reading column with the course outline, where text labels accompany the completed and locked icons. Amber marks problems that need attention.
 
 The studio and Operations use the same workspace navigation, with Studio and Operations shown only to people who can open them. The course editor places the curriculum beside the details and review steps, and stacks them on narrow screens. Lists of people, reviews and audit events are plain tables that scroll sideways inside their own frame. Actions that delete, publish or change access ask for confirmation, and deleting uses a red outline.
+
+Quizzes and exams drop the workspace navigation and use one narrow column. A bar that stays at the top shows how many questions are answered, whether answers are saved, and the time left, which turns amber in the last minute. Results mark each answer with words as well as color.

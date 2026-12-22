@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/auth/session";
 import { isId, type ActionState } from "@/forms/fields";
 import { consumeRateLimit } from "@/security/rate-limit";
-import { completeLesson, enroll, resumeLessonId, saveNote, setBookmark, setWishlist } from "./service";
+import { completeLesson, enroll, resumePath, saveNote, setBookmark, setWishlist } from "./service";
 
 // Server Actions are public endpoints. Each one checks the session, its input,
 // and a per-user limit here, and the service checks access to the record.
@@ -27,8 +27,7 @@ export async function enrollAction(_: ActionState, form: FormData): Promise<Acti
   if (typeof slug !== "string" || !slugPattern.test(slug) || !await enroll(user.id, slug)) {
     return { error: "This course isn’t open for enrollment." };
   }
-  const lessonId = await resumeLessonId(user.id, slug);
-  redirect(lessonId ? `/courses/${slug}/lessons/${lessonId}` : "/learn");
+  redirect(await resumePath(user.id, slug) ?? "/learn");
 }
 
 export async function completeLessonAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -38,6 +37,7 @@ export async function completeLessonAction(_: ActionState, form: FormData): Prom
   const result = isId(lessonId) ? await completeLesson(user.id, lessonId) : null;
   if (!result) return unavailable;
   revalidatePath("/learn");
+  if (result.examId) redirect(`/assessments/${result.examId}`);
   redirect(result.nextLessonId ? `/courses/${result.slug}/lessons/${result.nextLessonId}` : `/learn?finished=${result.slug}`);
 }
 

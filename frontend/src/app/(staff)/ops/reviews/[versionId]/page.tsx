@@ -20,7 +20,7 @@ export default async function Review({ params }: { params: Promise<{ versionId: 
   const { versionId } = await params;
   const review = isId(versionId) ? await getReview(versionId) : null;
   if (!review?.version.submittedAt) notFound();
-  const { version, modules } = review;
+  const { version, modules, sets } = review;
   const own = review.ownerId === staff.id && !staff.superuser;
   const values = { versionId, submittedAt: version.submittedAt!.toISOString() };
   const history = await listAudit(1, review.courseId);
@@ -31,7 +31,7 @@ export default async function Review({ params }: { params: Promise<{ versionId: 
         <h1>{version.title}</h1>
         <p className="status-line">{review.owner ?? "Unassigned"} · {review.category} · {formatLevel(version.level)} · {formatDuration(version.durationMinutes)} · {version.number === 1 ? "First version" : `Revision ${version.number}`}</p>
       </div>
-      <VersionContent version={version} modules={modules} />
+      <VersionContent version={version} modules={modules} sets={sets} />
       {!staff.permissions.has("reviews_decide") ? <p className="notice">You can read reviews but not decide them.</p>
         : own ? <p className="notice">Another reviewer must decide on your own course.</p>
         : (

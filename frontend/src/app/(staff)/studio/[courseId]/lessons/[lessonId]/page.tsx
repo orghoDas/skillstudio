@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { addAssessmentAction } from "@/authoring/assessment-actions";
 import { deleteLessonAction, updateLessonAction } from "@/authoring/actions";
 import { requireOwnedCourse } from "@/authoring/page-access";
 import { ActionForm } from "@/components/action-form";
@@ -12,9 +13,10 @@ export const metadata: Metadata = { title: "Edit lesson" };
 
 export default async function EditLesson({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
   const { courseId, lessonId } = await params;
-  const { version, modules } = await requireOwnedCourse(courseId);
+  const { version, modules, sets } = await requireOwnedCourse(courseId);
   const lesson = modules.flatMap((module) => module.lessons).find((item) => item.id === lessonId);
   if (!lesson || version.state !== "draft") notFound();
+  const quiz = sets.find((set) => set.lessonId === lessonId);
   const values = { courseId, lessonId };
   return (
     <div className="shell workspace-page">
@@ -32,6 +34,12 @@ export default async function EditLesson({ params }: { params: Promise<{ courseI
             <TextArea label="Content" name="body" rows={16} maxLength={50000} defaultValue={lesson.body} hint="Supports Markdown: ## heading, **bold**, - list, `code`, [link](https://…)." />
             <label className="check"><input type="checkbox" name="isPreview" defaultChecked={lesson.isPreview} /> Let guests read this lesson as a preview</label>
           </ActionForm>
+          <section className="workspace-section">
+            <h2>Quiz</h2>
+            <p>{quiz ? `${quiz.questions.length} ${quiz.questions.length === 1 ? "question" : "questions"}. Learners finish this lesson by passing it.` : "With a quiz, learners finish this lesson by passing it."}</p>
+            {quiz ? <Link className="secondary-button" href={`/studio/${courseId}/assessments/${quiz.id}`}>Edit quiz</Link>
+              : <ActionForm action={addAssessmentAction} values={values} submit="Add a quiz" buttonClass="secondary-button" />}
+          </section>
           <ActionForm action={deleteLessonAction} values={values} submit="Delete lesson" buttonClass="danger-button" confirm={`Delete “${lesson.title}”?`} />
         </section>
         <section className="workspace-section preview-panel" aria-labelledby="preview-title">

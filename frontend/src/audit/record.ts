@@ -15,6 +15,7 @@ export const auditLabels = {
   "course.published": "Published a course",
   "course.returned": "Returned a course",
   "course.archived": "Archived a course",
+  "learner.attempt_allowed": "Allowed another attempt",
 } as const;
 
 export type AuditAction = keyof typeof auditLabels;

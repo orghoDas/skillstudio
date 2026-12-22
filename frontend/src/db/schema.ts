@@ -16,6 +16,8 @@ export const versionState = pgEnum("version_state", ["draft", "in_review", "publ
 export const permissions = ["reviews_view", "reviews_decide", "people_view", "audit_view"] as const;
 export const staffPermission = pgEnum("staff_permission", permissions);
 
+export const answerRelease = pgEnum("answer_release", ["after_finished", "after_submit", "never"]);
+
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date());
 
@@ -196,6 +198,69 @@ export const lessons = pgTable("lessons", {
   check("lesson_positive_duration", sql`${table.durationMinutes} > 0`),
   check("lesson_video_has_url", sql`(${table.kind} = 'video') = (${table.videoUrl} is not null)`),
 ]);
+
+// Quizzes and exams belong to a version, so publishing freezes them with it.
+// An attempt is graded against the questions it was started with.
+
+export const assessments = pgTable("assessments", {
+  id: uuid().defaultRandom().primaryKey(),
+  versionId: uuid("version_id").notNull().references(() => courseVersions.id, { onDelete: "cascade" }),
+  // A lesson's quiz, or the course's final exam when empty.
+  lessonId: uuid("lesson_id").unique().references(() => lessons.id, { onDelete: "cascade" }),
+  passingPercent: integer("passing_percent").notNull().default(70),
+  timeLimitMinutes: integer("time_limit_minutes"),
+  maxAttempts: integer("max_attempts"),
+  answerRelease: answerRelease("answer_release").notNull().default("after_finished"),
+}, (table) => [
+  index("assessments_version_idx").on(table.versionId),
+  uniqueIndex("one_final_exam").on(table.versionId).where(sql`${table.lessonId} is null`),
+  check("assessment_passing_percent", sql`${table.passingPercent} between 1 and 100`),
+  check("assessment_time_limit", sql`${table.timeLimitMinutes} > 0`),
+  check("assessment_max_attempts", sql`${table.maxAttempts} > 0`),
+]);
+
+export const assessmentQuestions = pgTable("assessment_questions", {
+  id: uuid().defaultRandom().primaryKey(),
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
+  position: integer().notNull(),
+  prompt: text().notNull(),
+  options: text().array().notNull(),
+  // Index into options.
+  correctOption: integer("correct_option").notNull(),
+  explanation: text().notNull().default(""),
+}, (table) => [
+  unique("assessment_question_order").on(table.assessmentId, table.position),
+  check("question_positive_position", sql`${table.position} > 0`),
+  check("question_option_count", sql`cardinality(${table.options}) between 2 and 6`),
+  check("question_correct_option", sql`${table.correctOption} >= 0 and ${table.correctOption} < cardinality(${table.options})`),
+]);
+
+export const assessmentAttempts = pgTable("assessment_attempts", {
+  id: uuid().defaultRandom().primaryKey(),
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id),
+  enrollmentId: uuid("enrollment_id").notNull().references(() => enrollments.id, { onDelete: "cascade" }),
+  number: integer().notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  deadline: timestamp({ withTimezone: true }),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  // Question ID to option index.
+  answers: jsonb().$type<Record<string, number>>().notNull().default({}),
+  correctCount: integer("correct_count"),
+  questionCount: integer("question_count"),
+  passed: boolean(),
+}, (table) => [
+  unique("attempt_number").on(table.enrollmentId, table.assessmentId, table.number),
+  uniqueIndex("one_open_attempt").on(table.enrollmentId, table.assessmentId).where(sql`${table.submittedAt} is null`),
+  index("assessment_attempts_assessment_idx").on(table.assessmentId),
+  check("attempt_graded_when_submitted", sql`num_nulls(${table.submittedAt}, ${table.correctCount}, ${table.questionCount}, ${table.passed}) in (0, 4)`),
+]);
+
+/** Extra attempts an instructor gave one learner. */
+export const attemptAllowances = pgTable("attempt_allowances", {
+  assessmentId: uuid("assessment_id").notNull().references(() => assessments.id, { onDelete: "cascade" }),
+  enrollmentId: uuid("enrollment_id").notNull().references(() => enrollments.id, { onDelete: "cascade" }),
+  extra: integer().notNull(),
+}, (table) => [primaryKey({ columns: [table.enrollmentId, table.assessmentId] })]);
 
 // Learning. An enrollment stays on the version the learner started.
 

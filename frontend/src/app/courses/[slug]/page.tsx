@@ -52,6 +52,7 @@ export default async function CourseDetail({ params }: Props) {
       </section>
       <section className="detail-section" aria-labelledby="curriculum">
         <h2 id="curriculum">Curriculum</h2>
+        {(course.quizCount > 0 || course.hasExam) && <p>Includes {[course.quizCount > 0 && `${course.quizCount} ${course.quizCount === 1 ? "quiz" : "quizzes"}`, course.hasExam && "a final exam"].filter(Boolean).join(" and ")}.</p>}
         {course.modules.length ? course.modules.map((module, index) => (
           <details key={module.id} open={index === 0}>
             <summary>{module.title}<span>{module.lessons.length} {module.lessons.length === 1 ? "lesson" : "lessons"}</span></summary>

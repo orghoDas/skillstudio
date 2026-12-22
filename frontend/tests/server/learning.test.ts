@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { database } from "@/db/client";
 import { enrollments, lessonCompletions, lessonNotes } from "@/db/schema";
 import { resumeLesson, unlockedLessons } from "@/learning/progression";
-import { completeLesson, enroll, listLearning, listSaved, readLesson, resumeLessonId, saveNote, setBookmark } from "@/learning/service";
+import { completeLesson, enroll, listLearning, listSaved, readLesson, resumePath, saveNote, setBookmark } from "@/learning/service";
 import { videoEmbedUrl } from "@/learning/video";
 import { consumeRateLimit } from "@/security/rate-limit";
 import { addVersion, archive, makeCourse, makeUser, publish } from "./fixtures";
@@ -58,7 +58,7 @@ test("a canceled enrollment loses access and enrolling again restores it with it
   assert.equal((await readLesson(user.id, item.slug, item.lessons[1])).access, "enroll");
   assert.equal(await completeLesson(user.id, item.lessons[1]), null);
   await enroll(user.id, item.slug);
-  assert.equal(await resumeLessonId(user.id, item.slug), item.lessons[1]);
+  assert.equal(await resumePath(user.id, item.slug), `/courses/${item.slug}/lessons/${item.lessons[1]}`);
 });
 
 test("guests read previews only, and learners can't skip ahead", async () => {
@@ -119,8 +119,8 @@ test("learners keep their version after a revision, and archived courses stay op
   const second = await addVersion(item.id, 2, 3);
   await publish(item.id, second.version.id);
   await enroll(late.id, item.slug);
-  assert.equal(await resumeLessonId(early.id, item.slug), item.lessons[0]);
-  assert.equal(await resumeLessonId(late.id, item.slug), second.lessons[0]);
+  assert.equal(await resumePath(early.id, item.slug), `/courses/${item.slug}/lessons/${item.lessons[0]}`);
+  assert.equal(await resumePath(late.id, item.slug), `/courses/${item.slug}/lessons/${second.lessons[0]}`);
   await enroll(early.id, item.slug);
   assert.equal((await enrollmentOf(early.id, item.id))[0].versionId, item.versionId);
   // The old version's preview is no longer public.

@@ -5,16 +5,17 @@ import { database, type Database } from "@/db/client";
 import {
   courseModules, courses, courseVersions, enrollments, lessonBookmarks, lessonCompletions, lessonNotes, lessons, wishlistItems,
 } from "@/db/schema";
+import { assessmentStates } from "@/assessments/state";
 import { isId } from "@/forms/fields";
 import { resumeLesson, unlockedLessons } from "./progression";
 
 type Reader = Pick<Database, "select">;
 
-const openEnrollment = ne(enrollments.status, "canceled");
+export const openEnrollment = ne(enrollments.status, "canceled");
 // Archived courses stay open to the people already enrolled in them.
-const readableCourse = inArray(courses.status, ["published", "archived"]);
+export const readableCourse = inArray(courses.status, ["published", "archived"]);
 
-function versionLessons(db: Reader, versionId: string) {
+export function versionLessons(db: Reader, versionId: string) {
   return db.select({
     id: lessons.id,
     title: lessons.title,
@@ -28,7 +29,7 @@ function versionLessons(db: Reader, versionId: string) {
     .orderBy(asc(courseModules.position), asc(lessons.position));
 }
 
-async function completedLessons(db: Reader, enrollmentId: string) {
+export async function completedLessons(db: Reader, enrollmentId: string) {
   const rows = await db.select({ id: lessonCompletions.lessonId }).from(lessonCompletions)
     .where(eq(lessonCompletions.enrollmentId, enrollmentId));
   return new Set(rows.map((row) => row.id));
@@ -50,7 +51,7 @@ async function openLesson(db: Reader, userId: string, lessonId: string) {
   if (!enrollment) return null;
   const steps = await versionLessons(db, enrollment.versionId);
   const completed = await completedLessons(db, enrollment.id);
-  return unlockedLessons(steps, completed).has(lessonId) ? { enrollment, steps, completed } : null;
+  return unlockedLessons(steps, completed).has(lessonId) ? { enrollment } : null;
 }
 
 /** Enrolls in a published course at its current version. Safe to repeat. */
@@ -70,7 +71,26 @@ export async function enroll(userId: string, slug: string) {
   });
 }
 
-/** Marks an unlocked lesson complete and finishes the course after the last one. */
+/**
+ * Records a finished lesson, and finishes the course once every lesson and the
+ * final exam are done. Callers hold the enrollment lock.
+ */
+export async function recordProgress(tx: Pick<Database, "select" | "insert" | "update">, enrollment: { id: string; versionId: string }, lessonId?: string) {
+  if (lessonId) await tx.insert(lessonCompletions).values({ enrollmentId: enrollment.id, lessonId }).onConflictDoNothing();
+  const steps = await versionLessons(tx, enrollment.versionId);
+  const completed = await completedLessons(tx, enrollment.id);
+  const { exam } = await assessmentStates(tx, enrollment.versionId, enrollment.id);
+  const lessonsDone = steps.every((step) => completed.has(step.id));
+  const finished = lessonsDone && (!exam || exam.passed);
+  if (finished) {
+    await tx.update(enrollments).set({ status: "completed", completedAt: new Date() })
+      .where(and(eq(enrollments.id, enrollment.id), eq(enrollments.status, "active")));
+  }
+  const next = lessonsDone ? undefined : resumeLesson(steps, completed);
+  return { finished, nextLessonId: next?.id, examId: lessonsDone && !finished ? exam?.id : undefined };
+}
+
+/** Marks an unlocked lesson complete. A lesson with a quiz is completed by passing the quiz instead. */
 export async function completeLesson(userId: string, lessonId: string) {
   return database().transaction(async (tx) => {
     const found = await enrollmentForLesson(tx, userId, lessonId);
@@ -80,15 +100,10 @@ export async function completeLesson(userId: string, lessonId: string) {
     const open = await openLesson(tx, userId, lessonId);
     if (!open) return null;
 
-    const { enrollment, steps, completed } = open;
-    await tx.insert(lessonCompletions).values({ enrollmentId: enrollment.id, lessonId }).onConflictDoNothing();
-    completed.add(lessonId);
-    const finished = steps.every((step) => completed.has(step.id));
-    if (finished && enrollment.status === "active") {
-      await tx.update(enrollments).set({ status: "completed", completedAt: new Date() }).where(eq(enrollments.id, enrollment.id));
-    }
-    const next = finished ? undefined : resumeLesson(steps, completed);
-    return { slug: enrollment.slug, finished, nextLessonId: next?.id };
+    const { enrollment } = open;
+    const { quizzes } = await assessmentStates(tx, enrollment.versionId, enrollment.id);
+    if (quizzes.get(lessonId)?.passed === false) return null;
+    return { slug: enrollment.slug, ...await recordProgress(tx, enrollment, lessonId) };
   });
 }
 
@@ -138,13 +153,20 @@ export async function courseState(userId: string, slug: string) {
 }
 
 /** Where "Continue" leads for an enrolled learner. */
-export async function resumeLessonId(userId: string, slug: string) {
+export async function resumePath(userId: string, slug: string) {
   const db = database();
   const [enrollment] = await db.select({ id: enrollments.id, versionId: enrollments.versionId }).from(enrollments)
     .innerJoin(courses, eq(courses.id, enrollments.courseId))
     .where(and(eq(enrollments.userId, userId), eq(courses.slug, slug), openEnrollment, readableCourse));
   if (!enrollment) return null;
-  return resumeLesson(await versionLessons(db, enrollment.versionId), await completedLessons(db, enrollment.id))?.id ?? null;
+  const steps = await versionLessons(db, enrollment.versionId);
+  const completed = await completedLessons(db, enrollment.id);
+  if (steps.every((step) => completed.has(step.id))) {
+    const { exam } = await assessmentStates(db, enrollment.versionId, enrollment.id);
+    if (exam && !exam.passed) return `/assessments/${exam.id}`;
+  }
+  const lesson = resumeLesson(steps, completed);
+  return lesson ? `/courses/${slug}/lessons/${lesson.id}` : null;
 }
 
 /**
@@ -191,12 +213,18 @@ export async function readLesson(userId: string | null, slug: string, lessonId: 
     ? await db.select({ id: lessonBookmarks.lessonId }).from(lessonBookmarks)
       .where(and(eq(lessonBookmarks.enrollmentId, enrollment.id), eq(lessonBookmarks.lessonId, lessonId)))
     : [];
+  // Guests don't see quizzes on preview lessons.
+  const { quizzes, exam } = enrollment
+    ? await assessmentStates(db, enrollment.versionId, enrollment.id)
+    : { quizzes: new Map(), exam: null };
 
   return {
     access: enrollment ? "enrolled" : "preview",
     lesson: { id: lesson.id, title: lesson.title, kind: lesson.kind, durationMinutes: lesson.durationMinutes, ...content },
     courseTitle: lesson.courseTitle,
-    outline: steps.map((step) => ({ ...step, completed: completed.has(step.id), unlocked: unlocked.has(step.id) })),
+    outline: steps.map((step) => ({ ...step, completed: completed.has(step.id), unlocked: unlocked.has(step.id), hasQuiz: quizzes.has(step.id) })),
+    quiz: quizzes.get(lessonId) ?? null,
+    exam: exam && { ...exam, unlocked: steps.every((step) => completed.has(step.id)) },
     note: note?.body ?? "",
     bookmarked: Boolean(bookmark),
   } as const;

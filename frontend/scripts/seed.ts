@@ -2,7 +2,7 @@ import { loadEnvConfig } from "@next/env";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { categories, courseModules, courses, courseVersions, lessons } from "../src/db/schema";
+import { assessmentQuestions, assessments, categories, courseModules, courses, courseVersions, lessons } from "../src/db/schema";
 
 const topics = [
   ["development", "Development"],
@@ -86,6 +86,19 @@ const examples = [
   summary: string; description: string; status?: "draft" | "archived"; modules: [string, string, string][];
 }>;
 
+/** Interface Systems has a quiz on its third lesson and a timed final exam, so both can be tried locally. */
+const checks = {
+  slug: "interface-systems",
+  quiz: [
+    { prompt: "Which prop best describes a button’s purpose?", options: ["variant=\"primary\"", "color=\"#8de9df\"", "style2"], correctOption: 0, explanation: "A name for the purpose survives a redesign. A color doesn’t." },
+    { prompt: "When should a component gain a new variant?", options: ["Whenever a page looks different", "When the same need appears in several places"], correctOption: 1 },
+  ],
+  exam: [
+    { prompt: "What does a spacing token replace?", options: ["Repeated pixel values", "Semantic HTML"], correctOption: 0 },
+    { prompt: "What is the minimum contrast ratio for normal text at WCAG level AA?", options: ["3:1", "4.5:1", "7:1"], correctOption: 1, explanation: "Large text needs 3:1. Level AAA asks for 7:1." },
+  ],
+};
+
 async function seed() {
   loadEnvConfig(process.cwd());
   if (process.env.NODE_ENV === "production") throw new Error("Synthetic seed data is for development and test.");
@@ -118,7 +131,7 @@ async function seed() {
           const [module] = await tx.insert(courseModules).values({
             versionId: version.id, title, position: position + 1,
           }).returning({ id: courseModules.id });
-          await tx.insert(lessons).values([first, second].map((lessonTitle, index) => ({
+          const made = await tx.insert(lessons).values([first, second].map((lessonTitle, index) => ({
             moduleId: module.id, title: lessonTitle, position: index + 1,
             durationMinutes: Math.floor(example.durationMinutes / (modules.length * 2))
               + (position * 2 + index < example.durationMinutes % (modules.length * 2) ? 1 : 0),
@@ -130,7 +143,13 @@ async function seed() {
             body: position === 0 && index === 0
               ? `Welcome to ${example.title}.\n\nThis sample lesson is open to everyone. Enroll to unlock the rest of the course and keep your place.`
               : `Private lesson content fixture.\n\n${lessonTitle} is a sample lesson for local development.`,
-          })));
+          }))).returning({ id: lessons.id, position: lessons.position });
+          if (slug !== checks.slug || position !== 1) continue;
+          const lessonId = made.find((lesson) => lesson.position === 1)!.id;
+          for (const [questions, settings] of [[checks.quiz, { lessonId }], [checks.exam, { timeLimitMinutes: 10, maxAttempts: 3 }]] as const) {
+            const [assessment] = await tx.insert(assessments).values({ versionId: version.id, ...settings }).returning({ id: assessments.id });
+            await tx.insert(assessmentQuestions).values(questions.map((question, index) => ({ ...question, assessmentId: assessment.id, position: index + 1 })));
+          }
         }
         if (status !== "draft") {
           await tx.update(courses).set({

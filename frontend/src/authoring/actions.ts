@@ -2,26 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/auth/session";
 import { courseArtwork, levels, lessonKind } from "@/db/schema";
-import { choice, FieldError, id, text, wholeNumber, type ActionState } from "@/forms/fields";
-import { consumeRateLimit } from "@/security/rate-limit";
+import { choice, id, text, wholeNumber, type ActionState } from "@/forms/fields";
+import { author, direction, refresh } from "./action-helpers";
 import * as authoring from "./service";
 
-// Public endpoints. The service checks the instructor role and course ownership
-// inside each transaction; these wrappers check the session, limit, and input.
-
-async function author(work: (userId: string) => Promise<ActionState>): Promise<ActionState> {
-  const user = await currentUser();
-  if (!user) return { error: "Your session ended. Sign in again in another tab, then retry." };
-  if (!await consumeRateLimit(`authoring:${user.id}`, 120, 60_000)) return { error: "Too many changes at once. Wait a minute and try again." };
-  try {
-    return await work(user.id);
-  } catch (error) {
-    if (error instanceof FieldError || error instanceof authoring.AuthoringError) return { error: error.message };
-    throw error;
-  }
-}
+// Public endpoints. "author" checks the session and limit, these check input, and
+// the service checks the instructor role and course ownership in each transaction.
 
 function details(form: FormData) {
   return {
@@ -32,14 +19,6 @@ function details(form: FormData) {
     artwork: choice(form, "artwork", "Cover", courseArtwork.enumValues),
     categoryId: id(form, "categoryId"),
   };
-}
-
-const direction = (form: FormData) => choice(form, "direction", "Direction", ["up", "down"]);
-
-function refresh(courseId: string) {
-  revalidatePath("/studio");
-  revalidatePath(`/studio/${courseId}`);
-  return courseId;
 }
 
 export async function createCourseAction(_: ActionState, form: FormData) {

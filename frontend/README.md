@@ -1,6 +1,6 @@
 # SkillStudio web
 
-The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Quizzes, exams and certificates are not built yet.
+The new SkillStudio app uses Next.js, TypeScript, PostgreSQL, and Drizzle. It has a public course catalog, accounts, and a learning workspace with lessons, progress, notes, bookmarks and a wishlist. Instructors write courses in the studio, and staff review and publish them in Operations. Every course is free. Lessons can have a quiz and courses a final exam. Certificates are not built yet.
 
 ## Run locally
 
@@ -25,6 +25,16 @@ npm test
 ```
 
 `npm test` runs the server tests and then the browser tests. Both need a migrated, seeded development or test database, and both add test accounts to it. The browser tests start the production build on port 3100.
+
+## Quizzes and exams
+
+- A lesson can have one quiz, and a course one final exam. Questions have two to six answers and one correct choice, and all count equally.
+- Passing a quiz completes its lesson. The exam opens after the last lesson, and passing it finishes the course.
+- Quizzes and exams belong to a course version, so publishing freezes them. Attempts are graded against the version the learner started, and a revision gets its own copy.
+- The server sets the deadline and does the grading. Answers are saved as they are chosen, and when time runs out the saved ones are graded, even if the learner has left.
+- By default, correct answers appear once the learner passes or runs out of attempts. An instructor can allow a learner another attempt from the course page.
+
+The seeded course Interface Systems has a quiz on its third lesson and a timed exam.
 
 ## Accounts and email
 
@@ -59,11 +69,12 @@ Lesson text is Markdown. Raw HTML is shown as text, and images are not loaded.
 | `/`, `/courses` | Public | Public fields of published courses. Topics and totals follow the same rule. Filters are validated. |
 | `/courses/[slug]` | Public | Published details and outline. Drafts, archived courses and unknown slugs return 404. Signed-in users also see their own enrollment and wishlist state. |
 | `/courses/[slug]/lessons/[lessonId]` | Preview lessons are public; others need enrollment | `readLesson` decides. Learners read the version they enrolled in, in order, including after the course is archived. Content is loaded only after access is granted. |
+| `/assessments/[assessmentId]`, `/attempts/[attemptId]` and `src/assessments/actions.ts` | Enrolled learners | Only the user's own attempts, on their own version, in lesson order. Questions are sent only during an attempt, without their answers. Correct answers follow the release rule. |
 | `/learn`, `/learn/[slug]`, `/saved`, `/account` | Signed in | Only the user's own records. Guests go to sign-in and return afterwards. |
 | `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password` | Public | Responses don't reveal whether an account exists. Return links stay inside the app. |
 | `/api/auth/*` | Public, handled by Better Auth | Origin checks, and rate limits stored in PostgreSQL. |
 | Server Actions in `src/learning/actions.ts` | Signed in | Enroll, complete, note, bookmark and wishlist. Each checks its input, a per-user limit, and access to the record. |
-| `/studio/*` and `src/authoring/actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |
+| `/studio/*`, `src/authoring/actions.ts` and `src/authoring/assessment-actions.ts` | Instructors and superusers | Only courses the person owns. Every write rechecks role, ownership and version state in its transaction. Others get 404. |
 | `/ops/verify` | Staff | Authenticator setup and codes. Five tries in five minutes. |
 | `/ops/reviews/*` | `reviews_view`; deciding needs `reviews_decide` | Submitted versions only, including the course's own history. A decision applies only to the submission the reviewer opened. |
 | `/ops/people/*` | `people_view`; changes need a superuser | Names, emails, roles and permissions. |

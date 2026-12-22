@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useFormStatus } from "react-dom";
 
 export function SubmitButton({ children, pending, disabled, label, className = "primary-button" }: {
@@ -19,7 +20,7 @@ export function FormMessage({ error, ok }: { error?: string; ok?: string }) {
 }
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  const id = `field-${input.name}`;
+  const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -30,7 +31,7 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string;
 }
 
 export function TextArea({ label, hint, ...area }: { label: string; hint?: string; name: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const id = `field-${area.name}`;
+  const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -41,7 +42,7 @@ export function TextArea({ label, hint, ...area }: { label: string; hint?: strin
 }
 
 export function Select({ label, options, ...select }: { label: string; name: string; options: readonly (readonly [string, string])[] } & React.SelectHTMLAttributes<HTMLSelectElement>) {
-  const id = `field-${select.name}`;
+  const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>

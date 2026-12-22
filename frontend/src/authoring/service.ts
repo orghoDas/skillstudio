@@ -1,19 +1,20 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database, type Database } from "@/db/client";
-import { categories, courseModules, courses, courseVersions, enrollments, lessons, users } from "@/db/schema";
+import { assessmentQuestions, assessments, categories, courseModules, courses, courseVersions, enrollments, lessons, users } from "@/db/schema";
+import { questionSets } from "@/assessments/state";
 import { videoEmbedUrl } from "@/learning/video";
 import { staffPermissions } from "@/staff/permissions";
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Reader = Pick<Database, "select">;
 
 /** An expected refusal whose message is safe to show. */
 export class AuthoringError extends Error {}
-const refuse = (message: string): never => { throw new AuthoringError(message); };
+export const refuse: (message: string) => never = (message: string): never => { throw new AuthoringError(message); };
 
 export type CourseDetails = Pick<typeof courseVersions.$inferInsert, "title" | "summary" | "description" | "level" | "artwork"> & { categoryId: string };
 export type LessonDetails = Pick<typeof lessons.$inferSelect, "title" | "kind" | "videoUrl" | "isPreview" | "durationMinutes" | "body">;
@@ -24,14 +25,14 @@ const isInstructor = async (tx: Reader, userId: string) => {
 };
 
 /** Locks a course for its owner. Every authoring write starts here. */
-async function lockOwned(tx: Transaction, userId: string, courseId: string) {
+export async function lockOwned(tx: Transaction, userId: string, courseId: string) {
   const [course] = await tx.select().from(courses).where(and(eq(courses.id, courseId), eq(courses.ownerId, userId))).for("update");
   if (!course || !await isInstructor(tx, userId)) return refuse("You can’t edit this course.");
   const [working] = await tx.select().from(courseVersions).where(and(eq(courseVersions.courseId, courseId), ne(courseVersions.state, "published")));
   return { course, working };
 }
 
-async function lockDraft(tx: Transaction, userId: string, courseId: string) {
+export async function lockDraft(tx: Transaction, userId: string, courseId: string) {
   const { course, working } = await lockOwned(tx, userId, courseId);
   if (!working) return refuse("Start a revision to change a published course.");
   if (working.state === "in_review") return refuse("Withdraw the submission before editing.");
@@ -85,7 +86,7 @@ async function ownModule(tx: Transaction, versionId: string, moduleId: string) {
   return module ?? refuse("That module isn’t part of this draft.");
 }
 
-async function ownLesson(tx: Transaction, versionId: string, lessonId: string) {
+export async function ownLesson(tx: Transaction, versionId: string, lessonId: string) {
   const [row] = await tx.select({ lesson: lessons }).from(lessons).innerJoin(courseModules, eq(courseModules.id, lessons.moduleId))
     .where(and(eq(lessons.id, lessonId), eq(courseModules.versionId, versionId)));
   return row?.lesson ?? refuse("That lesson isn’t part of this draft.");
@@ -109,7 +110,7 @@ export async function deleteModule(userId: string, courseId: string, moduleId: s
 }
 
 /** Swaps an item with its neighbor. Position 1000000 is a free slot for the swap. */
-async function swap(rows: { id: string; position: number }[], id: string, direction: "up" | "down", move: (id: string, position: number) => Promise<unknown>) {
+export async function swap(rows: { id: string; position: number }[], id: string, direction: "up" | "down", move: (id: string, position: number) => Promise<unknown>) {
   const index = rows.findIndex((row) => row.id === id);
   const other = rows[index + (direction === "up" ? -1 : 1)];
   if (index < 0 || !other) return;
@@ -180,7 +181,7 @@ export async function versionContent(db: Reader, versionId: string) {
 }
 
 /** What still blocks a submission, in the instructor's words. */
-export function submissionProblems(version: { summary: string; description: string }, modules: Awaited<ReturnType<typeof versionContent>>) {
+export function submissionProblems(version: { summary: string; description: string }, modules: Awaited<ReturnType<typeof versionContent>>, sets: Awaited<ReturnType<typeof questionSets>>) {
   const problems: string[] = [];
   if (!version.summary.trim()) problems.push("Add a summary.");
   if (!version.description.trim()) problems.push("Add a description.");
@@ -190,15 +191,17 @@ export function submissionProblems(version: { summary: string; description: stri
     for (const lesson of module.lessons) {
       if (lesson.kind === "article" && !lesson.body.trim()) problems.push(`Write the content of “${lesson.title}”.`);
       if (lesson.kind === "video" && !videoEmbedUrl(lesson.videoUrl)) problems.push(`Add a working video link to “${lesson.title}”.`);
+      if (sets.some((set) => set.lessonId === lesson.id && !set.questions.length)) problems.push(`Add a question to the quiz in “${lesson.title}”.`);
     }
   }
+  if (sets.some((set) => !set.lessonId && !set.questions.length)) problems.push("Add a question to the final exam.");
   return problems;
 }
 
 export async function submitForReview(userId: string, courseId: string) {
   await database().transaction(async (tx) => {
     const { version } = await lockDraft(tx, userId, courseId);
-    const problems = submissionProblems(version, await versionContent(tx, version.id));
+    const problems = submissionProblems(version, await versionContent(tx, version.id), await questionSets(tx, version.id));
     if (problems.length) refuse(problems.join(" "));
     await tx.update(courseVersions).set({ state: "in_review", submittedAt: new Date(), reviewedAt: null, reviewedBy: null, feedback: "" }).where(eq(courseVersions.id, version.id));
     await recordAudit(tx, { actorId: userId, action: "course.submitted", targetType: "course", targetId: courseId, detail: { version: version.number } });
@@ -225,11 +228,21 @@ export async function startRevision(userId: string, courseId: string) {
     const { title, summary, description, level, artwork, durationMinutes } = source;
     const [draft] = await tx.insert(courseVersions)
       .values({ courseId, number: (last ?? 0) + 1, title, summary, description, level, artwork, durationMinutes }).returning({ id: courseVersions.id });
+    const lessonCopies = new Map<string, string>();
     for (const [index, module] of (await versionContent(tx, source.id)).entries()) {
       const [copy] = await tx.insert(courseModules).values({ versionId: draft.id, title: module.title, position: index + 1 }).returning({ id: courseModules.id });
       if (module.lessons.length) {
-        await tx.insert(lessons).values(module.lessons.map(({ id: _, ...lesson }) => ({ ...lesson, moduleId: copy.id })));
+        await tx.insert(lessons).values(module.lessons.map((lesson) => {
+          const id = randomUUID();
+          lessonCopies.set(lesson.id, id);
+          return { ...lesson, id, moduleId: copy.id };
+        }));
       }
+    }
+    for (const { id: _, questions, lessonId, ...settings } of await questionSets(tx, source.id)) {
+      const [copy] = await tx.insert(assessments)
+        .values({ ...settings, versionId: draft.id, lessonId: lessonId && lessonCopies.get(lessonId)! }).returning({ id: assessments.id });
+      if (questions.length) await tx.insert(assessmentQuestions).values(questions.map(({ id: _, ...question }) => ({ ...question, assessmentId: copy.id })));
     }
   });
 }
@@ -273,7 +286,7 @@ export async function getOwnedCourse(userId: string, courseId: string) {
   const [course] = await db.select().from(courses).where(and(eq(courses.id, courseId), eq(courses.ownerId, userId)));
   if (!course) return null;
   const [version] = await db.select().from(courseVersions).where(eq(courseVersions.courseId, courseId)).orderBy(desc(courseVersions.number)).limit(1);
-  return { course, version, modules: await versionContent(db, version.id) };
+  return { course, version, modules: await versionContent(db, version.id), sets: await questionSets(db, version.id) };
 }
 
 export const listCategories = () => database().select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.name));
@@ -292,7 +305,7 @@ export async function getReview(versionId: string) {
   const [row] = await db.select({ version: courseVersions, courseId: courses.id, slug: courses.slug, status: courses.status, ownerId: courses.ownerId, owner: users.name, category: categories.name })
     .from(courseVersions).innerJoin(courses, eq(courses.id, courseVersions.courseId)).innerJoin(categories, eq(categories.id, courses.categoryId))
     .leftJoin(users, eq(users.id, courses.ownerId)).where(and(eq(courseVersions.id, versionId), eq(courseVersions.state, "in_review")));
-  return row ? { ...row, modules: await versionContent(db, versionId) } : null;
+  return row ? { ...row, modules: await versionContent(db, versionId), sets: await questionSets(db, versionId) } : null;
 }
 
 /**

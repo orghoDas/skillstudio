@@ -2,7 +2,7 @@
 
 A course marketplace built with Django and Django REST Framework. Instructors publish courses with video, text and quiz lessons; students buy them from a wallet, learn lesson by lesson, take timed exams and earn PDF certificates.
 
-The Django reference app renders templates that call its JSON API with `fetch`. It runs locally only ([Decision D-03](AUDIT_REPORT.md#d-03)). The new, independent Next.js app lives in [`frontend/`](frontend/README.md), with a public catalog, accounts, a learning workspace, course authoring and staff review backed by PostgreSQL. It offers free courses only and has no wallet or payments. The rest of this README describes the Django app. See [Decision D-04](AUDIT_REPORT.md#d-04) for its scope.
+The Django reference app renders templates that call its JSON API with `fetch`. It runs locally only ([Decision D-03](AUDIT_REPORT.md#d-03)). The new, independent Next.js app lives in [`frontend/`](frontend/README.md), with a public catalog, accounts, a learning workspace, course authoring, quizzes, exams and staff review backed by PostgreSQL. It offers free courses only and has no wallet or payments. The rest of this README describes the Django app. See [Decision D-04](AUDIT_REPORT.md#d-04) for its scope.
 
 Known issues and the fix plan are tracked in [AUDIT_REPORT.md](AUDIT_REPORT.md).
 

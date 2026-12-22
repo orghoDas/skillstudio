@@ -35,7 +35,7 @@ export default async function LessonPage({ params }: Props) {
     );
   }
 
-  const { lesson, outline, courseTitle } = result;
+  const { lesson, outline, courseTitle, quiz, exam } = result;
   const enrolled = result.access === "enrolled";
   const position = outline.findIndex((step) => step.id === lesson.id);
   const previous = outline.slice(0, position).findLast((step) => step.unlocked);
@@ -57,9 +57,13 @@ export default async function LessonPage({ params }: Props) {
         </article>
         <div className="lesson-actions">
           {previous && <Link className="secondary-button" href={`/courses/${slug}/lessons/${previous.id}`}><ArrowLeft size={16} aria-hidden /> Previous</Link>}
-          {enrolled && !outline[position].completed && <CompleteForm lessonId={lesson.id} />}
+          {enrolled && !outline[position].completed && (quiz && !quiz.passed
+            ? <Link className="primary-button" href={`/assessments/${quiz.id}`}>Take the quiz to continue</Link>
+            : <CompleteForm lessonId={lesson.id} />)}
           {enrolled && outline[position].completed && <p className="done"><Check size={17} aria-hidden /> Completed</p>}
           {next && <Link className="secondary-button" href={`/courses/${slug}/lessons/${next.id}`}>Next <ArrowRight size={16} aria-hidden /></Link>}
+          {!next && exam?.unlocked && !exam.passed && <Link className="primary-button" href={`/assessments/${exam.id}`}>Go to the final exam</Link>}
+          {quiz?.passed && <Link className="secondary-button" href={`/assessments/${quiz.id}`}>Quiz results</Link>}
           {enrolled && <BookmarkForm lessonId={lesson.id} saved={result.bookmarked} />}
         </div>
         {enrolled
@@ -74,7 +78,7 @@ export default async function LessonPage({ params }: Props) {
             <ol>
               {steps.map((step) => {
                 const Icon = step.completed ? Check : !step.unlocked ? Lock : step.kind === "video" ? Play : Circle;
-                const status = step.completed ? "Completed" : step.unlocked ? "" : "Locked";
+                const status = step.completed ? "Completed" : !step.unlocked ? "Locked" : step.hasQuiz ? "Quiz" : "";
                 const label = <><Icon size={15} aria-hidden /><span>{step.title}{status && <small>{status}</small>}</span></>;
                 return <li key={step.id}>{step.unlocked
                   ? <Link href={`/courses/${slug}/lessons/${step.id}`} aria-current={step.id === lesson.id ? "page" : undefined}>{label}</Link>
@@ -83,6 +87,14 @@ export default async function LessonPage({ params }: Props) {
             </ol>
           </section>
         ))}
+        {exam && (
+          <section>
+            <h3>Final exam</h3>
+            {exam.unlocked
+              ? <Link href={`/assessments/${exam.id}`}>{exam.passed ? <Check size={15} aria-hidden /> : <Circle size={15} aria-hidden />}<span>Final exam{exam.passed && <small>Passed</small>}</span></Link>
+              : <span className="locked"><Lock size={15} aria-hidden /><span>Final exam<small>Locked</small></span></span>}
+          </section>
+        )}
       </aside>
     </div>
   );
