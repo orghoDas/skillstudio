@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { newMember, test } from "./helpers";
+import { confirm, newMember, test } from "./helpers";
 
 test("the health check reports the database", async ({ request }) => {
   const response = await request.get("/api/health");
@@ -16,6 +16,7 @@ test("the frame marks the open page, jumps by keyboard, and keeps opened article
   await expect(box).toBeFocused();
   await box.fill("flex item");
   await expect(page.getByRole("option", { selected: true })).toContainText("Why a flex item");
+  await expect(page.getByRole("option", { name: "Search every article for “flex item”" })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Why a flex item/);
   const tabs = page.getByRole("navigation", { name: "Open pages" });
@@ -24,6 +25,14 @@ test("the frame marks the open page, jumps by keyboard, and keeps opened article
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Reading a PostgreSQL/);
   await tabs.getByRole("button", { name: "Close Why a flex item" }).click();
   await expect(tabs.getByRole("listitem")).toHaveCount(1);
+  // An article keeps one tab, which goes back to the section that was open.
+  await page.getByRole("link", { name: "Start reading" }).click();
+  await expect(page.getByRole("complementary", { name: "Sections" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Articles" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Articles" })).toBeVisible();
+  await tabs.getByRole("link", { name: "Reading a PostgreSQL" }).click();
+  await expect(page).toHaveURL(/\/articles\/reading-a-query-plan\/.+/);
+  await expect(tabs.getByRole("listitem")).toHaveCount(1);
 });
 
 test("changes to a form aren't lost by a stray click", async ({ page }) => {
@@ -31,8 +40,8 @@ test("changes to a form aren't lost by a stray click", async ({ page }) => {
   const bio = page.getByLabel("About you (optional)");
   await bio.fill("I look after databases.");
   await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("link", { name: "Library" }).first().click();
+  await confirm(page, "Cancel");
   await expect(bio).toHaveValue("I look after databases.");
 });
 

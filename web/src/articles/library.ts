@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, desc, eq, inArray, max } from "drizzle-orm";
+import { and, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { database } from "@/db/client";
-import { articles, savedArticles, sectionReads } from "@/db/schema";
+import { articles, authorProfiles, savedArticles, sectionReads, topics } from "@/db/schema";
 import { findArticles, getArticle, type PublicArticle } from "./public";
 
 /** What one reader has saved and read of an article. */
@@ -23,7 +23,7 @@ export async function setSaved(userId: string, slug: string, saved: boolean) {
   return true;
 }
 
-/** Marks a section as read. Returns the next section's address, or the article's after the last one. */
+/** Marks a section as read. Returns the next section's address, or the end of the article after the last one. */
 export async function markRead(userId: string, slug: string, sectionSlug: string) {
   const article = await getArticle(slug);
   const index = article?.sections.findIndex((section) => section.slug === sectionSlug) ?? -1;
@@ -32,7 +32,7 @@ export async function markRead(userId: string, slug: string, sectionSlug: string
   await database().insert(sectionReads).values({ userId, articleId: article.id, sectionKey: article.sections[index].key, readAt })
     .onConflictDoUpdate({ target: [sectionReads.userId, sectionReads.articleId, sectionReads.sectionKey], set: { readAt } });
   const next = article.sections[index + 1];
-  return next ? `/articles/${slug}/${next.slug}` : `/articles/${slug}`;
+  return next ? `/articles/${slug}/${next.slug}` : `/articles/${slug}#finished`;
 }
 
 export type Progress = { read: ReadonlySet<string>; done: number; next: PublicArticle["sections"][number] | undefined };
@@ -42,7 +42,7 @@ export function progressOf(article: PublicArticle, read: ReadonlySet<string>): P
   return { read, done: article.sections.filter((section) => read.has(section.key)).length, next: article.sections.find((section) => !read.has(section.key)) };
 }
 
-/** Saved articles, and the ones someone has started but not finished, most recent first. */
+/** Saved articles, and the ones someone has started or finished, most recent first. */
 export async function loadLibrary(userId: string) {
   const db = database();
   const last = max(sectionReads.readAt);
@@ -52,7 +52,7 @@ export async function loadLibrary(userId: string) {
     db.select({ id: savedArticles.articleId }).from(savedArticles).where(eq(savedArticles.userId, userId)).orderBy(desc(savedArticles.createdAt)).limit(200),
   ]);
   const ids = [...new Set([...started, ...saved].map((row) => row.id))];
-  if (!ids.length) return { reading: [], saved: [] };
+  if (!ids.length) return { reading: [], finished: [], saved: [] };
   const [items, reads] = await Promise.all([
     findArticles(db, { where: inArray(articles.id, ids), limit: ids.length }),
     db.select({ articleId: sectionReads.articleId, key: sectionReads.sectionKey }).from(sectionReads).where(and(eq(sectionReads.userId, userId), inArray(sectionReads.articleId, ids))),
@@ -60,7 +60,19 @@ export async function loadLibrary(userId: string) {
   const read = Map.groupBy(reads, (row) => row.articleId);
   const found = new Map(items.map((article) => [article.id, { article, progress: progressOf(article, new Set(read.get(article.id)?.map((row) => row.key))) }]));
   const pick = (rows: { id: string }[]) => rows.flatMap(({ id }) => found.get(id) ?? []);
-  return { reading: pick(started).filter(({ progress }) => progress.done > 0 && progress.next), saved: pick(saved) };
+  const opened = pick(started).filter(({ progress }) => progress.done > 0);
+  return { reading: opened.filter(({ progress }) => progress.next), finished: opened.filter(({ progress }) => !progress.next), saved: pick(saved) };
+}
+
+/** Up to three articles to read after this one: the same topic first, then the same author, then the newest. */
+export async function readNext(article: PublicArticle, userId?: string) {
+  const db = database();
+  const order = [sql`${topics.slug} = ${article.topicSlug} desc`, sql`${authorProfiles.handle} = ${article.handle} desc`, desc(articles.firstPublishedAt)];
+  const [items, finished] = await Promise.all([
+    findArticles(db, { where: ne(articles.id, article.id), order, limit: 15 }),
+    userId ? loadLibrary(userId).then((library) => new Set(library.finished.map((item) => item.article.id))) : new Set<string>(),
+  ]);
+  return items.filter((item) => !finished.has(item.id)).slice(0, 3);
 }
 
 export type LibraryItem = Awaited<ReturnType<typeof loadLibrary>>["saved"][number];

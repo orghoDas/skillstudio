@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import type { SearchParams } from "@/articles/filters";
-import { findForStaff, listReported } from "@/articles/moderation";
-import { plural, statusLabels } from "@/articles/text";
+import { findForStaff, getDecided, listReported } from "@/articles/moderation";
+import { plural, reasonLabels, statusLabels } from "@/articles/text";
 import { OpsNav } from "@/components/ops";
-import { TableScroll } from "@/components/table-scroll";
+import { StaffTable } from "@/components/staff-table";
+import { isId } from "@/forms/fields";
 import { requireStaff } from "@/staff/access";
 import { formatTime } from "@/staff/labels";
 
@@ -12,20 +14,19 @@ export const metadata: Metadata = { title: "Reports" };
 
 export default async function Reports({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const staff = await requireStaff("articles_moderate");
-  const { q } = await searchParams;
+  const { q, dismissed } = await searchParams;
   const query = typeof q === "string" ? q.replaceAll("\0", "").trim().slice(0, 100) : "";
-  const [reported, found] = await Promise.all([listReported(), query ? findForStaff(query) : null]);
+  const [reported, found, done] = await Promise.all([listReported(), query ? findForStaff(query) : null, isId(dismissed) ? getDecided(dismissed) : null]);
   return (
     <div className="shell workspace-page">
       <OpsNav permissions={staff.permissions} />
       <h1>Reports</h1>
+      {done && <p className="form-message" role="status"><Check size={18} aria-hidden /> <span>Reports on “{done.title}” dismissed. The article stays as it is.</span></p>}
       {reported.length ? (
-        <TableScroll label="Reported articles"><table>
-          <thead><tr><th scope="col">Article</th><th scope="col">Author</th><th scope="col">Reports</th><th scope="col">Waiting since</th></tr></thead>
-          <tbody>{reported.map((article) => (
-            <tr key={article.id}><td><Link href={`/ops/articles/${article.id}`}>{article.title}</Link></td><td>{article.author}</td><td>{article.reports}</td><td className="number">{article.first && formatTime(article.first)}</td></tr>
-          ))}</tbody>
-        </table></TableScroll>
+        <StaffTable label="Reported articles" columns={["Article", "Author", "Reasons", "Reports", "Waiting since"]} rows={reported.map((article) => ({ key: article.id, cells: [
+          <Link key="link" href={`/ops/articles/${article.id}`}>{article.title}</Link>, article.author, article.reasons.map((reason) => reasonLabels[reason]).join(", "), article.reports,
+          <span key="time" className="number">{article.first && formatTime(article.first)}</span>,
+        ] }))} />
       ) : <p className="empty">No reports are waiting.</p>}
       <section className="workspace-section" aria-labelledby="find">
         <h2 id="find">Find any article</h2>
@@ -35,10 +36,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         </form>
         {found && <p>{plural(found.length, "article")} matching “{query}”</p>}
         {found && found.length > 0 && (
-          <TableScroll label="Articles found"><table>
-            <thead><tr><th scope="col">Article</th><th scope="col">Author</th><th scope="col">Status</th></tr></thead>
-            <tbody>{found.map((article) => <tr key={article.id}><td><Link href={`/ops/articles/${article.id}`}>{article.title}</Link></td><td>{article.author}</td><td>{statusLabels[article.status]}</td></tr>)}</tbody>
-          </table></TableScroll>
+          <StaffTable label="Articles found" columns={["Article", "Author", "Status"]} rows={found.map((article) => ({ key: article.id, cells: [
+            <Link key="link" href={`/ops/articles/${article.id}`}>{article.title}</Link>, article.author, statusLabels[article.status],
+          ] }))} />
         )}
       </section>
     </div>

@@ -11,6 +11,13 @@ export function describeArticle(sections: Sections) {
   return new Intl.ListFormat("en-GB").format([plural(sections.length, "section"), diagrams && plural(diagrams, "diagram"), code && plural(code, "code sample")].filter((part) => typeof part === "string"));
 }
 
+/** What the marks of a map mean, naming only the ones it has. */
+export function describeMap(sections: Sections) {
+  const has = (name: "diagramCount" | "codeCount") => sections.some((section) => section[name]);
+  const marks = [has("codeCount") && "short lines are code", has("diagramCount") && "boxes are diagrams"].filter(Boolean);
+  return `Bright lines are sections${marks.map((part) => `, ${part}`).join("")}.`;
+}
+
 /**
  * An article as a code minimap: a bright line for each section's title, grey lines for
  * its text by length, short indented ones for code, and a box where there are diagrams.

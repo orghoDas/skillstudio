@@ -26,7 +26,7 @@ export default function Privacy() {
       </ul>
       <p>We don’t sell your data.</p>
       <h2>Cookies</h2>
-      <p>We set only the cookies that sign-in needs. The tabs you have open are remembered in your browser until you close it, and aren’t sent to us.</p>
+      <p>We set only the cookies that sign-in needs. The tabs you have open are remembered in your browser until you close it, and aren’t sent to us. Feedback a reviewer is still writing is kept in their browser until the review is decided or they sign out.</p>
       <h2>Your choices</h2>
       <p>You can change your name, public profile and password under <Link href="/account">Account</Link>, and delete drafts or take articles down under <Link href="/write">Write</Link>.</p>
       <Contact about="Want a copy of your data, or your account deleted?" />

@@ -1,5 +1,5 @@
 import { getArticle } from "@/articles/public";
-import { readingMinutes } from "@/articles/text";
+import { articleMinutes } from "@/articles/text";
 import { describeArticle } from "@/components/article-map";
 import { shareImage, shareSize } from "@/components/share-image";
 
@@ -12,6 +12,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   if (!article) return new Response(null, { status: 404 });
   return shareImage({
     keyword: "article", title: article.title,
-    rows: [["author", article.author], ["topic", article.topic], ["length", `${readingMinutes(article.words)} min`], ["inside", describeArticle(article.sections)]],
+    rows: [["author", article.author], ["topic", article.topic], ["length", `${articleMinutes(article.sections)} min`], ["inside", describeArticle(article.sections)]],
   });
 }

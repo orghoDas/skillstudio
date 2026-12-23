@@ -29,14 +29,14 @@ export async function emailLink(to: string, subject: string) {
 export async function signUp(page: Page, email: string) {
   await page.getByLabel("Name", { exact: true }).fill("Test Member");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
 }
 
 export async function signIn(page: Page, email: string, secret = password) {
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(secret);
+  await page.getByLabel("Password", { exact: true }).fill(secret);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
@@ -49,6 +49,11 @@ export async function newMember(page: Page, next = "/library") {
   await signIn(page, email);
   await page.waitForURL(`**${next}`);
   return email;
+}
+
+/** Answers the site's own question before something that can't be undone. */
+export async function confirm(page: Page, action: string) {
+  await page.getByRole("alertdialog").getByRole("button", { name: action, exact: true }).click();
 }
 
 /** Checks that the page never scrolls sideways, on a small phone and then on a larger one with text at 200%. */

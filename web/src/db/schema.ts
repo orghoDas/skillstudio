@@ -184,6 +184,8 @@ export const articleVersions = pgTable("article_versions", {
   // What the reviewer read when they sent it back, so the next review can show what changed.
   returnedCopy: jsonb("returned_copy").$type<ArticleCopy>(),
   createdAt: createdAt(),
+  /** When its author last changed it. */
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("one_working_article_version").on(table.articleId).where(sql`${table.state} <> 'published'`),
   index("article_versions_review_idx").on(table.submittedAt).where(sql`${table.state} = 'in_review'`),

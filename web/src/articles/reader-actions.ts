@@ -25,7 +25,8 @@ export async function saveArticleAction(_: ActionState, form: FormData): Promise
   const user = await requireUser();
   if (!await allowed(user.id)) return busy;
   if (!await setSaved(user.id, slug(form, "article"), form.get("saved") === "true")) return gone;
-  revalidatePath("/", "layout");
+  // The library keeps showing what was just removed, with a way to undo it.
+  if (form.get("stay") !== "true") revalidatePath("/", "layout");
   return {};
 }
 
@@ -47,7 +48,7 @@ export async function reportArticleAction(_: ActionState, form: FormData): Promi
     revalidatePath("/ops", "layout");
     return { ok: "Thank you. Our staff will read your report." };
   } catch (error) {
-    if (error instanceof FieldError || error instanceof ArticleError) return { error: error.message };
+    if (error instanceof FieldError || error instanceof ArticleError) return { error: error.message, field: error.field };
     throw error;
   }
 }

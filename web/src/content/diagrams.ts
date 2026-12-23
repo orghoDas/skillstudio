@@ -55,7 +55,14 @@ function prepare() {
   return ready;
 }
 
-const hashOf = (source: string) => createHash("sha256").update(source).digest("hex");
+/** Part of every drawing's name. Raise it after changing how diagrams look, and all of them are drawn again. */
+const look = 2;
+const hashOf = (source: string) => createHash("sha256").update(`${look}\n${source}`).digest("hex");
+
+/** Square corners everywhere, and a black edge around messages so lines don't run through the words. */
+const restyle = (svg: string) => svg
+  .replace(/<rect[^>]*>/g, (rect) => /class="actor"|fill="var\(--_feb\)"/.test(rect) ? rect.replace(/ r[xy]="[^"]*"/g, "") : rect)
+  .replaceAll('<text class="messageText"', '<text class="messageText" stroke="#000000" stroke-width="8" stroke-linejoin="round" paint-order="stroke"');
 
 export type Diagram = { hash: string; width: number; height: number; drawing: string | null } | Mistake;
 /** `line` counts from the first line of the diagram. */
@@ -72,9 +79,10 @@ async function draw(source: string): Promise<typeof diagrams.$inferInsert | Mist
     if (svg.length > maxSvg) return mistake("This diagram is too large. Split it into smaller ones.");
     // Some diagrams have no text form, which only means the page shows the source instead.
     const drawing = await mermaid.render("text", source, { format: "ascii" }).then((result) => result.text, () => null);
-    return { hash, svg, drawing, width: Math.ceil(width), height: Math.ceil(height) };
+    return { hash, svg: restyle(svg), drawing, width: Math.ceil(width), height: Math.ceil(height) };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 600) : "This diagram can’t be drawn.";
+    if (/^(No diagram type detected|Diagram type )/.test(message)) return { ...mistake("Start with a kind of diagram we can draw, such as flowchart LR or sequenceDiagram. The Diagram button has them all."), line: 1 };
     const place = message.match(/^Error at line (\d+), column \d+: (.+)/);
     return { error: message, summary: place?.[2] ?? message.split("\n")[0], line: place ? Number(place[1]) : undefined };
   }

@@ -31,7 +31,7 @@ A place to teach through articles. An author picks a topic and explains it in se
 
 - The name SkillStudio stays.
 - The site stays dark, and strictly black and white: no hue anywhere (owner's request, 2026-12-22).
-- Code or terminal typefaces and their style set the look: technical and developer-specific (owner's request, 2026-12-22).
+- Code or terminal typefaces and their style set the look: technical and developer-specific (owner's request, 2026-12-22). IBM Plex Mono is mixed in for text to read (owner's request, 2026-12-23).
 - The chosen look is "The Code Editor": the site reads like a code editor whose files are articles (2026-12-22).
 
 ## Evidence on Hand

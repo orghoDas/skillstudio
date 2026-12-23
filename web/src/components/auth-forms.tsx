@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { authClient, authMessage } from "@/auth/client";
 import { withNext } from "@/auth/paths";
-import { Field, FormMessage, SubmitButton } from "./form";
+import { Field, FormMessage, PasswordField, SubmitButton } from "./form";
 import { tabsKey } from "./open-tabs";
+import { forgetDrafts } from "./unsaved";
 
 type Failure = { code?: string; status: number };
 
@@ -86,7 +87,7 @@ export function SignInForm({ next, google, notice, problem }: { next: string; go
       {google && <GoogleButton next={next} />}
       <form onSubmit={onSubmit} className="stack">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+        <PasswordField label="Password" name="password" autoComplete="current-password" required />
         <FormMessage error={failure ? authMessage(failure) : undefined} />
         <SubmitButton pending={pending}>Sign in</SubmitButton>
       </form>
@@ -97,12 +98,13 @@ export function SignInForm({ next, google, notice, problem }: { next: string; go
 
 export function SignUpForm({ next, google }: { next: string; google: boolean }) {
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const { pending, failure, onSubmit } = useSubmit(async (form) => {
     const address = text(form, "email");
     const { error } = await authClient.signUp.email({
       name: text(form, "name"), email: address, password: text(form, "password"), callbackURL: verifiedURL(next),
     });
-    if (!error) setEmail(address);
+    if (!error) { setEmail(address); setName(text(form, "name")); }
     return error;
   });
   if (email) {
@@ -111,6 +113,7 @@ export function SignUpForm({ next, google }: { next: string; google: boolean }) 
         <h2>Check your inbox</h2>
         <p>We sent a message to <strong>{email}</strong>. Open its link within one hour to finish.</p>
         <ResendVerification email={email} next={next} />
+        <button type="button" className="text-button" onClick={() => setEmail("")}>Use a different email</button>
       </div>
     );
   }
@@ -118,9 +121,9 @@ export function SignUpForm({ next, google }: { next: string; google: boolean }) 
     <>
       {google && <GoogleButton next={next} />}
       <form onSubmit={onSubmit} className="stack">
-        <Field label="Name" name="name" autoComplete="name" maxLength={80} required />
+        <Field label="Name" name="name" autoComplete="name" defaultValue={name} maxLength={80} required />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
-        <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters." required />
+        <PasswordField label="Password" name="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters." required />
         <FormMessage error={failure ? authMessage(failure) : undefined} />
         <SubmitButton pending={pending}>Create account</SubmitButton>
       </form>
@@ -154,7 +157,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   });
   return (
     <form onSubmit={onSubmit} className="stack">
-      <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters. This signs you out everywhere." required />
+      <PasswordField label="New password" name="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters. This signs you out everywhere." required />
       <FormMessage error={failure ? authMessage(failure) : undefined} />
       <SubmitButton pending={pending}>Save new password</SubmitButton>
       {failure?.code === "INVALID_TOKEN" && <Link className="text-link" href="/forgot-password">Request a new link</Link>}
@@ -190,8 +193,8 @@ export function ChangePasswordForm() {
   });
   return (
     <form onSubmit={onSubmit} className="stack" key={saved}>
-      <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" required />
-      <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters. This signs out your other devices." required />
+      <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" required />
+      <PasswordField label="New password" name="newPassword" autoComplete="new-password" minLength={10} maxLength={128} hint="At least 10 characters. This signs out your other devices." required />
       <FormMessage error={failure ? authMessage(failure) : undefined} ok={saved ? "Password changed" : undefined} />
       <SubmitButton pending={pending} className="secondary-button">Change password</SubmitButton>
     </form>
@@ -207,6 +210,7 @@ export function SignOutForms() {
     const { error } = await authClient.signOut();
     if (!error) {
       try { sessionStorage.removeItem(tabsKey); } catch { /* Nothing was stored. */ }
+      forgetDrafts();
       window.location.assign("/");
     }
     return error;

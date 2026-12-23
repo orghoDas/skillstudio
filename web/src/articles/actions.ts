@@ -19,7 +19,7 @@ async function author(work: (userId: string) => Promise<ActionState>): Promise<A
   try {
     return await work(user.id);
   } catch (error) {
-    if (error instanceof FieldError || error instanceof service.ArticleError) return { error: error.message };
+    if (error instanceof FieldError || error instanceof service.ArticleError) return { error: error.message, field: error.field };
     throw error;
   }
 }
@@ -35,7 +35,7 @@ function website(form: FormData) {
   const value = text(form, "website", "Website", 200, false);
   if (!value) return null;
   const url = URL.parse(value);
-  if (!url || !["https:", "http:"].includes(url.protocol)) throw new FieldError("Website must be a full address, starting with https://.");
+  if (!url || !["https:", "http:"].includes(url.protocol)) throw new FieldError("Website must be a full address, starting with https://.", "website");
   return url.href.slice(0, 200) === url.href ? url.href : value;
 }
 

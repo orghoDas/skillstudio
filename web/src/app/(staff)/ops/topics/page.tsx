@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChevronRight } from "lucide-react";
 import { plural } from "@/articles/text";
 import { listTopics } from "@/articles/topics";
 import { ActionForm } from "@/components/action-form";
@@ -19,14 +20,18 @@ export default async function Topics() {
       <p>Readers see topics in this order, once a topic has an article. A retired topic keeps its articles, but authors can’t choose it.</p>
       <ol className="topic-rows">{topics.map((topic, index) => (
         <li key={topic.id}>
-          <ActionForm stays key={topic.name} action={renameTopicAction} values={{ topicId: topic.id }} className="add-row" submit="Rename" label={`Rename ${topic.name}`} buttonClass="secondary-button">
-            <input name="name" aria-label={`Name of ${topic.name}`} defaultValue={topic.name} maxLength={80} required />
-          </ActionForm>
+          <strong>{topic.name}</strong>
           <span>{!topic.active && "Retired · "}{plural(topic.articles, "article")}</span>
-          <div className="topic-actions">
-            <MoveButtons action={moveTopicAction} values={{ topicId: topic.id }} name={topic.name} first={index === 0} last={index === topics.length - 1} />
-            <ActionForm stays action={setTopicActiveAction} values={{ topicId: topic.id, active: String(!topic.active) }} className="inline-form" submit={topic.active ? "Retire" : "Bring back"} label={`${topic.active ? "Retire" : "Bring back"} ${topic.name}`} buttonClass="secondary-button" />
-          </div>
+          <MoveButtons action={moveTopicAction} values={{ topicId: topic.id }} name={topic.name} first={index === 0} last={index === topics.length - 1} />
+          <details>
+            <summary><ChevronRight size={15} aria-hidden /> Edit<span className="visually-hidden"> {topic.name}</span></summary>
+            <div className="topic-edit">
+              <ActionForm stays key={topic.name} action={renameTopicAction} values={{ topicId: topic.id }} className="add-row" submit="Rename" label={`Rename ${topic.name}`} buttonClass="secondary-button">
+                <input name="name" aria-label={`Name of ${topic.name}`} defaultValue={topic.name} maxLength={80} required />
+              </ActionForm>
+              <ActionForm stays action={setTopicActiveAction} values={{ topicId: topic.id, active: String(!topic.active) }} className="inline-form" submit={topic.active ? "Retire" : "Bring back"} label={`${topic.active ? "Retire" : "Bring back"} ${topic.name}`} buttonClass="secondary-button" />
+            </div>
+          </details>
         </li>
       ))}</ol>
       <section className="workspace-section" aria-labelledby="add-topic">

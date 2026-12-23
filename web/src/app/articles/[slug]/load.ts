@@ -8,5 +8,5 @@ export const loadArticle = cache(getArticle);
 
 export async function loadReader(articleId: string) {
   const user = await currentUser();
-  return user ? readerState(user.id, articleId) : null;
+  return user ? { userId: user.id, ...await readerState(user.id, articleId) } : null;
 }

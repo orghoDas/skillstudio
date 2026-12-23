@@ -24,7 +24,7 @@ export default async function AuthorPage({ params }: Props) {
       {website && <p><a className="inline-link" href={website} rel="noopener noreferrer nofollow ugc" target="_blank">{new URL(website).host}</a></p>}
       <section aria-labelledby="by-author" className="results">
         <h2 id="by-author">{plural(articles.length, "article")}</h2>
-        <div className="article-list">{articles.map((article) => <ArticleRow key={article.id} article={article} />)}</div>
+        <div className="article-list">{articles.map((article) => <ArticleRow key={article.id} article={article} without="author" />)}</div>
       </section>
     </div>
   );

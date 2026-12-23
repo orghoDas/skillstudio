@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
-import { progressOf } from "@/articles/library";
+import { progressOf, readNext } from "@/articles/library";
 import { sectionBody } from "@/articles/public";
 import { plural, readingMinutes } from "@/articles/text";
 import { withNext } from "@/auth/paths";
-import { ArticleMap } from "@/components/article-map";
+import { ArticleMap, describeMap } from "@/components/article-map";
 import { ArticleSource } from "@/components/article-source";
 import { PageContents } from "@/components/page-contents";
-import { SaveForm } from "@/components/reader-forms";
+import { ReadNext } from "@/components/read-next";
+import { NextSectionForm, SaveForm } from "@/components/reader-forms";
+import { ReadingStatus } from "@/components/status";
 import { StructuredData } from "@/components/structured-data";
 import { renderArticle } from "@/content/article-content";
 import { database } from "@/db/client";
@@ -29,6 +31,8 @@ export default async function ArticlePage({ params }: Props) {
   const [reader, text] = await Promise.all([loadReader(article.id), only && sectionBody(article.versionId, only.slug).then((body) => renderArticle(database(), article.id, body))]);
   const progress = progressOf(article, reader?.read ?? new Set());
   const start = progress.next ?? article.sections[0];
+  const finished = progress.done > 0 && !progress.next;
+  const next = (finished || only) && <ReadNext articles={await readNext(article, reader?.userId)} finished={finished} />;
 
   return (
     <div className="article-page">
@@ -38,16 +42,24 @@ export default async function ArticlePage({ params }: Props) {
       }} />
       <div className="listing"><ArticleSource article={article} heading="h1" /></div>
       <aside className="article-panel" aria-label="About this article">
-        <ArticleMap sections={article.sections} read={progress.done ? progress.read : undefined} />
+        <div>
+          <ArticleMap sections={article.sections} read={progress.done ? progress.read : undefined} />
+          <p>{progress.done ? <>{progress.done} of {plural(article.sections.length, "section")} read, filled in here.</> : describeMap(article.sections)}</p>
+        </div>
         {!only && start && <Link className="primary-button" href={`${here}/${start.slug}`}>{!progress.done ? "Start reading" : progress.next ? "Continue reading" : "Read again"} <ArrowRight size={16} aria-hidden /></Link>}
         {reader ? <SaveForm slug={article.slug} title={article.title} saved={reader.saved} /> : <Link className="secondary-button" href={withNext("/sign-in", here)}>Sign in to save</Link>}
-        {progress.done > 0 && <p>{progress.done} of {plural(article.sections.length, "section")} read. They’re filled in above.</p>}
         {text && <PageContents headings={text.headings} />}
-        <p><Link className="quiet-link" href={`/report/${article.slug}`}>Report this article</Link></p>
       </aside>
       <div className="article-details">
-        <p className="article-lead">{article.summary}</p>
-        {text ? <div className="prose article-body">{text.content}</div> : (
+        {!only && finished && next}
+        {text ? (
+          <>
+            <div className="prose article-body">{text.content}</div>
+            {reader && only && !finished && <div className="section-actions"><NextSectionForm slug={article.slug} section={only.slug} /></div>}
+            {(finished || !reader) && next}
+            <ReadingStatus words={article.words} after={0} />
+          </>
+        ) : (
           <section className="detail-section" aria-labelledby="sections">
             <h2 id="sections">Sections</h2>
             <ol className="contents-list">{article.sections.map((section) => (
@@ -58,6 +70,7 @@ export default async function ArticlePage({ params }: Props) {
             ))}</ol>
           </section>
         )}
+        <p className="report-link"><Link className="quiet-link" href={`/report/${article.slug}`}>Report this article</Link></p>
       </div>
     </div>
   );

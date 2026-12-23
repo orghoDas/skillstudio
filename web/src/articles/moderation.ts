@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, ilike, inArray, min, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, ilike, inArray, min, ne, or, sql } from "drizzle-orm";
 import { recordAudit } from "@/audit/record";
 import { database } from "@/db/client";
 import { articleReports, articles, articleSections, articleVersions, authorProfiles, topics, users, type reportReasons } from "@/db/schema";
@@ -26,10 +26,27 @@ const newest = sql`${articleVersions.number} = (select max(v.number) from articl
 /** Articles with open reports, the longest waiting first. */
 export async function listReported() {
   const first = min(articleReports.createdAt);
-  return database().select({ id: articles.id, title: articleVersions.title, status: articles.status, author: authorProfiles.publicName, reports: count(articleReports.id), first })
+  return database().select({ id: articles.id, title: articleVersions.title, status: articles.status, author: authorProfiles.publicName, reports: count(articleReports.id), reasons: sql<(typeof reportReasons)[number][]>`array_agg(distinct ${articleReports.reason}::text)`, first })
     .from(articleReports).innerJoin(articles, eq(articles.id, articleReports.articleId)).innerJoin(articleVersions, eq(articleVersions.id, articles.publishedVersionId))
     .innerJoin(authorProfiles, eq(authorProfiles.userId, articles.authorId)).where(eq(articleReports.status, "open"))
     .groupBy(articles.id, articleVersions.title, authorProfiles.publicName).orderBy(asc(first)).limit(100);
+}
+
+/** How much is waiting for a decision. */
+export async function countWaiting() {
+  const db = database();
+  const [[reviews], [reports]] = await Promise.all([
+    db.select({ value: count() }).from(articleVersions).where(eq(articleVersions.state, "in_review")),
+    db.select({ value: countDistinct(articleReports.articleId) }).from(articleReports).where(eq(articleReports.status, "open")),
+  ]);
+  return { reviews: reviews.value, reports: reports.value };
+}
+
+/** What an article just decided on is called and who wrote it, for the note above the queue. */
+export async function getDecided(articleId: string) {
+  const [row] = await database().select({ title: articleVersions.title, state: articleVersions.state, author: authorProfiles.publicName }).from(articles)
+    .innerJoin(articleVersions, eq(articleVersions.articleId, articles.id)).innerJoin(authorProfiles, eq(authorProfiles.userId, articles.authorId)).where(and(eq(articles.id, articleId), newest));
+  return row ?? null;
 }
 
 /** Published, taken down and removed articles by title, address or author. Drafts are their author's business. */

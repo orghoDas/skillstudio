@@ -40,14 +40,58 @@ export async function findArticles(db: Reader, { where, order = [desc(articles.f
 
 export type PublicArticle = Awaited<ReturnType<typeof findArticles>>[number];
 
+const contains = (query: string) => `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+/** Surrounds a found word in an excerpt. Text can’t contain it. */
+const mark = "\u0001";
+
 function matching({ query, topic }: ArticleFilters) {
-  const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+  const pattern = contains(query);
   return and(
     isPublic,
     topic ? eq(topics.slug, topic) : undefined,
     // The index finds words in any form. The rest finds parts of names.
     query ? or(sql`${articles.search} @@ websearch_to_tsquery('english', ${query})`, ilike(articleVersions.title, pattern), ilike(topics.name, pattern), ilike(authorProfiles.publicName, pattern)) : undefined,
   );
+}
+
+/** The section where a search found its words. Every second part of the excerpt is a word it found. */
+export type Match = { title: string; slug: string; excerpt: string[] };
+
+// Written for PostgreSQL. Code blocks and Markdown marks would only be noise in an excerpt.
+const codeBlocks = "```.*?(```|$)";
+const markdownMarks = String.raw`\]\([^)]*\)|[#*|>\[\]\x60]|---+`;
+
+async function findMatches(db: Pick<Database, "execute">, items: PublicArticle[], query: string) {
+  if (!items.length) return new Map<string, Match>();
+  const words = sql`websearch_to_tsquery('english', ${query})`;
+  const title = sql`to_tsvector('english', ${articleSections.title})`;
+  const rows = await db.execute<{ version_id: string; title: string; slug: string; excerpt: string }>(sql`
+    select version_id, title, slug, ts_headline('english', plain, ${words}, ${`StartSel=${mark}, StopSel=${mark}, MinWords=12, MaxWords=26`}) as excerpt
+    from (
+      select distinct on (${articleSections.versionId}) ${articleSections.versionId}, ${articleSections.title}, ${articleSections.slug},
+        regexp_replace(regexp_replace(${articleSections.body}, ${codeBlocks}, ' ', 'g'), ${markdownMarks}, ' ', 'g') as plain
+      from ${articleSections} where ${inArray(articleSections.versionId, items.map((item) => item.versionId))} and (${title} || to_tsvector('english', ${articleSections.body})) @@ ${words}
+      order by ${articleSections.versionId}, ${title} @@ ${words} desc, ${articleSections.position}
+    ) found`);
+  return new Map(rows.map((row) => [row.version_id, { title: row.title, slug: row.slug, excerpt: row.excerpt.replace(/\s+/g, " ").trim().replace(/([^.!?])$/, "$1…").split(mark) }]));
+}
+
+/** The best few articles and authors for a search typed into the go-to box. */
+export async function quickFind(query: string) {
+  const filters: ArticleFilters = { query, topic: "", sort: "", page: 1 };
+  const db = database();
+  const [{ items, matches }, authors] = await Promise.all([
+    listArticles(filters),
+    db.selectDistinct({ handle: authorProfiles.handle, name: authorProfiles.publicName }).from(authorProfiles).innerJoin(articles, eq(articles.authorId, authorProfiles.userId))
+      .where(and(isPublic, ilike(authorProfiles.publicName, contains(query)))).orderBy(asc(authorProfiles.publicName)).limit(3),
+  ]);
+  return {
+    articles: items.slice(0, 6).map((article) => {
+      const match = matches.get(article.versionId);
+      return { slug: article.slug, title: article.title, topic: article.topic, section: match && article.sections.length > 1 ? { slug: match.slug, title: match.title } : undefined };
+    }),
+    authors,
+  };
 }
 
 export async function listArticles(filters: ArticleFilters) {
@@ -60,7 +104,8 @@ export async function listArticles(filters: ArticleFilters) {
     const newest = desc(articles.firstPublishedAt);
     const order = filters.sort === "updated" ? [desc(articles.lastPublishedAt)]
       : filters.query ? [sql`coalesce(ts_rank(${articles.search}, websearch_to_tsquery('english', ${filters.query})), 0) desc`, newest] : [newest];
-    return { items: await findArticles(tx, { where, order, offset: (page - 1) * pageSize }), total, page, pageCount };
+    const items = await findArticles(tx, { where, order, offset: (page - 1) * pageSize });
+    return { items, matches: filters.query ? await findMatches(tx, items, filters.query) : new Map<string, Match>(), total, page, pageCount };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 

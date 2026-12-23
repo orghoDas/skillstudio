@@ -21,31 +21,15 @@ import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { CodeBlock } from "@/components/code-block";
+import { DiagramFigure } from "@/components/diagram-figure";
 import { TableScroll } from "@/components/table-scroll";
 import type { Database } from "@/db/client";
-import { loadDiagrams, type Diagram } from "./diagrams";
+import { loadDiagrams } from "./diagrams";
 import { imageSizes } from "./images";
 import { codeMeta, findMedia, imageId, isDiagram } from "./markdown";
-import { codeLines, collectHeadings, dropStyles, formulaFrames, imageFigures, lowerHeadings, type Heading } from "./rehype";
+import { blockLines, codeLines, collectHeadings, dropStyles, formulaFrames, imageFigures, lowerHeadings, nameTables, type Heading } from "./rehype";
 
 const languages = { ...common, dockerfile, elixir, haskell, http, julia, latex, nginx, powershell, protobuf, scala };
-
-function DiagramFigure({ diagram, source, title, alt }: { diagram: Diagram | undefined; source: string; title?: string; alt?: string }) {
-  if (!diagram || "error" in diagram) {
-    return <div className="content-problem"><p>This diagram can’t be drawn.</p><pre tabIndex={0}>{diagram?.error ?? source}</pre></div>;
-  }
-  const name = title ?? alt ?? "Diagram";
-  return (
-    <figure className="diagram">
-      <div className="diagram-frame" role="region" aria-label={name} tabIndex={0}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- an SVG at its own size needs no optimizing. */}
-        <img src={`/diagrams/${diagram.hash}.svg`} alt={alt ?? name} width={diagram.width} height={diagram.height} loading="lazy" decoding="async" />
-      </div>
-      {title && <figcaption>{title}</figcaption>}
-      <details><summary>View as text</summary><pre className="diagram-text" tabIndex={0}>{diagram.drawing ?? source}</pre></details>
-    </figure>
-  );
-}
 
 /** Tables ask for alignment with an inline style, which the security policy blocks. */
 const aligned = (style?: CSSProperties) => style?.textAlign && style.textAlign !== "left" ? `align-${style.textAlign}` : undefined;
@@ -63,6 +47,7 @@ export async function renderArticle(db: Pick<Database, "select" | "insert">, art
   const media = findMedia(body);
   const [diagrams, images] = [await loadDiagrams(db, media.diagrams.map((item) => item.source)), await imageSizes(db, articleId, media.images.map((item) => item.id))];
   const headings: Heading[] = [];
+  const lines: number[] = [];
 
   const heading = (Tag: "h2" | "h3" | "h4" | "h5" | "h6"): Components["h2"] => function ArticleHeading({ node, id, children }) {
     return <Tag id={id}>{children}{id && id !== "footnote-label" && <a className="heading-link" href={`#${id}`} aria-label={`Link to “${node ? toString(node) : ""}”`}>#</a>}</Tag>;
@@ -85,11 +70,13 @@ export async function renderArticle(db: Pick<Database, "select" | "insert">, art
       const [language, { title, alt }] = [languageOf(code), codeMeta(code.data?.meta)];
       if (isDiagram(language)) {
         const source = toString(code).replace(/\n$/, "");
-        return <DiagramFigure diagram={diagrams.get(source)} source={source} title={title} alt={alt} />;
+        const diagram = diagrams.get(source);
+        if (!diagram || "error" in diagram) return <div className="content-problem"><p>This diagram can’t be drawn.</p><pre tabIndex={0}>{diagram?.error ?? source}</pre></div>;
+        return <DiagramFigure src={`/diagrams/${diagram.hash}.svg`} width={diagram.width} height={diagram.height} title={title} alt={alt} text={diagram.drawing ?? source} />;
       }
       return <CodeBlock language={language} title={title} numbered={code.children.length > 1}>{children}</CodeBlock>;
     },
-    table: ({ children }) => <TableScroll label="Table"><table>{children}</table></TableScroll>,
+    table: ({ node, children }) => <TableScroll label={String(node?.properties.ariaLabel ?? "Table")}><table>{children}</table></TableScroll>,
     th: ({ style, children }) => <th scope="col" className={aligned(style)}>{children}</th>,
     td: ({ style, children }) => <td className={aligned(style)}>{children}</td>,
   };
@@ -102,8 +89,8 @@ export async function renderArticle(db: Pick<Database, "select" | "insert">, art
     rehypePlugins: [
       lowerHeadings, [rehypeSlug, { prefix: "s-" }], collectHeadings(headings), imageFigures,
       [rehypeKatex, { output: "mathml", trust: false, strict: "ignore", maxExpand: 200, maxSize: 20 }], formulaFrames,
-      [rehypeHighlight, { languages, plainText: ["mermaid", "text"] }], codeLines, dropStyles,
+      [rehypeHighlight, { languages, plainText: ["mermaid", "text"] }], codeLines, dropStyles, nameTables, blockLines(lines),
     ],
   });
-  return { content, headings };
+  return { content, headings, lines };
 }

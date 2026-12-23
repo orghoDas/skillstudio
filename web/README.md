@@ -75,7 +75,7 @@ Uploads can be PNG, JPEG or WebP up to 4 MB. The server redraws each one as WebP
 
 ## Review and moderation
 
-- **Review.** An author's first article waits under Operations > Reviews. A reviewer publishes it, which makes the author trusted, or returns it with feedback. When it comes back, the reviewer sees what changed. A new author can have one article in review at a time.
+- **Review.** An author's first article waits under Operations > Reviews. A reviewer publishes it, which makes the author trusted, or returns it with feedback. Feedback that hasn't been sent is kept in the reviewer's browser. When it comes back, the reviewer sees what changed. A new author can have one article in review at a time.
 - **Updates.** Editing a published article makes a new version. Readers keep seeing the published one until the update goes live.
 - **Reports.** Signed-in readers can report an article, up to 10 times a day. Authors aren't told who reported them.
 - **Removal.** Moderators can remove any article with a reason. It leaves its page, search, topics, feed, sitemap and images at once, and can be restored.
@@ -93,7 +93,9 @@ The content rules, terms and privacy pages are in `src/app/(legal)`. Update them
 | --- | --- | --- |
 | `/`, `/articles`, `/topics/[slug]`, `/authors/[handle]`, `/feed.xml` | Public | Published articles and their authors' public profiles only. Filters are validated. |
 | `/library` and `src/articles/reader-actions.ts` | Signed in | Only the reader's own saved articles and progress. Limited to 60 changes a minute. |
-| `/write/*` and `src/articles/actions.ts` | Signed in, with a verified email | Only the person's own articles. Every write rechecks ownership and the article's state in its transaction. Others get 404. |
+| `/write` | Public | For guests, a page about how writing here works. Signed in, the person's own articles. |
+| `/find` | Public | Search results for the go-to box, from published articles only. |
+| `/write/*` (including `/preview`) and `src/articles/actions.ts` | Signed in, with a verified email | Only the person's own articles. Every write rechecks ownership and the article's state in its transaction. Others get 404. |
 | `/articles/[slug]`, `/articles/[slug]/[section]` | Public | Published articles only. Drafts and removed articles return 404. Signed-in users also see their own progress. |
 | `/diagrams/[hash].svg`, `/images/[id]` | Public | The address can't be guessed. Each sends its own policy that blocks scripts. Images of a removed article return 404, except to moderators. |
 | `/api/articles/[articleId]/images` | The article's author | Same-origin uploads, 40 every ten minutes and 100 an article. The content is checked and redrawn. |
@@ -117,4 +119,4 @@ The production app sets a per-request Content Security Policy that permits its o
 
 ## Artwork
 
-The site uses JetBrains Mono, self-hosted in `src/fonts` under the SIL Open Font License (`OFL.txt`). Article maps are drawn from their own contents. The share images and icons are drawn in code. The development articles are samples.
+The site uses JetBrains Mono for headings, code and controls, and IBM Plex Mono for text to read. Both are self-hosted in `src/fonts` under the SIL Open Font License (`OFL.txt`). Article maps are drawn from their own contents. The share images and icons are drawn in code. The development articles are samples.

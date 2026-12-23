@@ -15,6 +15,9 @@ export function sectionSlug(title: string, taken: Iterable<string>) {
   return slug;
 }
 
+/** What a section is called until its author names it. */
+export const newSection = "New section";
+
 const reservedHandles = new Set([
   "about", "account", "admin", "administrator", "anonymous", "api", "article", "articles", "author", "authors", "editor", "help", "moderator",
   "new", "null", "official", "ops", "root", "security", "skillstudio", "staff", "support", "system", "topic", "topics", "undefined", "write",
@@ -38,6 +41,8 @@ export const plural = (count: number, word: string) => `${count.toLocaleString("
 export const formatDate = (date: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(date);
 
 export const readingMinutes = (words: number) => Math.max(1, Math.round(words / 200));
+/** Adds up what each section says, so an article never claims to be shorter than its parts. */
+export const articleMinutes = (sections: { wordCount: number }[]) => Math.max(1, sections.reduce((sum, section) => sum + readingMinutes(section.wordCount), 0));
 
 type Status = "draft" | "published" | "withdrawn" | "removed";
 type State = "draft" | "in_review" | "published";

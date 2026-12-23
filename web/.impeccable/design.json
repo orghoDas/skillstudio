@@ -141,6 +141,10 @@
       }
     },
     "typographyMeta": {
+      "article": { "displayName": "Article", "purpose": "The title of an article or section on its own page." },
+      "subtitle": { "displayName": "Subtitle", "purpose": "Workspace sections, article rows and dialogs." },
+      "lead": { "displayName": "Lead", "purpose": "Summaries and the home introduction." },
+      "small": { "displayName": "Small", "purpose": "The status bar, shortcut hint and counts." },
       "display": {
         "displayName": "Display",
         "purpose": "The home headline only."
@@ -277,9 +281,9 @@
   ],
   "narrative": {
     "northStar": "The Code Editor",
-    "overview": "SkillStudio is a code editor whose files are articles. You browse a file tree, open an article as a tab, and read its real contents as source. The frame stays still and one document scrolls inside it.\n\nThe look is one code typeface in black, white and grey. With no color to lean on, state is carried by white fill, weight, borders, icons and words. The site is dark only.\n\nThe audience is everyone who works in tech, not only programmers. The main message is \"Deep dives, one section at a time.\" There are no coding exercises, so the editor look must never turn into a claim that people write code here.\n\nAll styles live in `src/app/globals.css`, with the tokens at the top. Components are in `src/components`.",
+    "overview": "SkillStudio is a code editor whose files are articles. You browse a file tree, open an article as a tab, and read its real contents as source. The frame stays still and one document scrolls inside it.\n\nThe look is two code typefaces in black, white and grey. With no color to lean on, state is carried by white fill, weight, borders, icons and words. The site is dark only.\n\nThe audience is everyone who works in tech, not only programmers. The main message is \"Deep dives, one section at a time.\" There are no coding exercises, so the editor look must never turn into a claim that people write code here.\n\nAll styles live in `src/app/globals.css`, with the tokens at the top. Components are in `src/components`.",
     "keyCharacteristics": [
-      "One typeface, JetBrains Mono, at every size.",
+      "JetBrains Mono for headings, code and controls. IBM Plex Mono for text to read.",
       "True black ground, neutral greys, no hue.",
       "Square corners and one-pixel rules, with no drop shadows.",
       "Fixed editor frame: header, file tree, tabs, status bar.",
@@ -294,7 +298,7 @@
       },
       {
         "name": "The White Fill Rule",
-        "body": "White fill means active, chosen, primary or done. The status bar is the one permanent white surface, and it is part of the frame.",
+        "body": "White fill means active, chosen, primary or done. The status bar is white too, except while someone reads or writes.",
         "section": "colors"
       },
       {
@@ -303,8 +307,8 @@
         "section": "colors"
       },
       {
-        "name": "The One Face Rule",
-        "body": "Everything on the site is JetBrains Mono, including code samples and share images.",
+        "name": "The Two Faces Rule",
+        "body": "Text read as sentences is IBM Plex Mono. Headings, controls, navigation and code are JetBrains Mono.",
         "section": "typography"
       },
       {
@@ -332,7 +336,7 @@
       "Do check new pages at 390px with 200% text, with reduced motion, and in forced colors, where fills that carry meaning need a border or system color."
     ],
     "donts": [
-      "Don't add a hue, a light theme or a second typeface.",
+      "Don't add a hue, a light theme or a third typeface.",
       "Don't say or suggest that readers can run code or do exercises here.",
       "Don't use inline `style` attributes or `data:` images on pages.",
       "Don't round corners or add drop shadows, blurs or gradients.",

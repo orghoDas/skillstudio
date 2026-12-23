@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { SearchParams } from "@/articles/filters";
 import { OpsNav, pageNumber, Pages } from "@/components/ops";
-import { TableScroll } from "@/components/table-scroll";
+import { StaffTable } from "@/components/staff-table";
 import { requireStaff } from "@/staff/access";
 import { roleLabels } from "@/staff/labels";
 import { listPeople } from "@/staff/people";
@@ -24,12 +24,9 @@ export default async function People({ searchParams }: { searchParams: Promise<S
       </form>
       <p>{total} {total === 1 ? "person" : "people"}</p>
       {items.length > 0 && (
-        <TableScroll label="People"><table>
-          <thead><tr><th scope="col">Email</th><th scope="col">Name</th><th scope="col">Role</th></tr></thead>
-          <tbody>{items.map((person) => (
-            <tr key={person.id}><td><Link href={`/ops/people/${person.id}`}>{person.email}</Link></td><td>{person.name}</td><td>{roleLabels[person.role]}{person.disabledAt && ", deactivated"}</td></tr>
-          ))}</tbody>
-        </table></TableScroll>
+        <StaffTable label="People" columns={["Email", "Name", "Role"]} rows={items.map((person) => ({ key: person.id, cells: [
+          <Link key="link" href={`/ops/people/${person.id}`}>{person.email}</Link>, person.name, `${roleLabels[person.role]}${person.disabledAt ? ", deactivated" : ""}`,
+        ] }))} />
       )}
       {!items.length && query && <div className="empty"><p>No people match “{query}”.</p><Link href="/ops/people" className="text-link">Clear search</Link></div>}
       <Pages page={page} pageCount={pageCount} href={(value) => `/ops/people?${new URLSearchParams({ ...(query && { q: query }), page: String(value) })}`} />

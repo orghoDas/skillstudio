@@ -9,6 +9,7 @@ import { activeTopics, getProfile, problemText, publishingProblems } from "@/art
 import { articleLabel, plural, readingMinutes } from "@/articles/text";
 import { ActionForm } from "@/components/action-form";
 import { ArticleDetailsForm } from "@/components/article-forms";
+import { Contact } from "@/components/contact";
 import { MoveButtons } from "@/components/move-buttons";
 import { database } from "@/db/client";
 
@@ -36,9 +37,9 @@ export default async function EditArticle({ params }: Props) {
         <p className="status-line">{articleLabel(article.status, version.state, version.feedback)} · {topic} · {plural(sections.length, "section")} · {plural(words, "word")}{words > 0 && `, about ${plural(readingMinutes(words), "minute")}`}</p>
       </div>
 
-      {article.status === "removed" && <section className="notice notice--attention"><h2>Removed by our staff</h2><p className="preserve-lines">{article.removalReason}</p><p>Readers can’t see this article, and it can’t be edited.</p></section>}
+      {article.status === "removed" && <section className="notice notice--attention"><h2>Removed by our staff</h2><p className="preserve-lines">{article.removalReason}</p><p>Readers can’t see this article, and it can’t be edited. Compare it with the <Link className="inline-link" href="/rules">content rules</Link>.{!blocked && " You can publish a corrected version as a new article."}</p><Contact about="Think this was a mistake?" /></section>}
       {version.state === "in_review" && (
-        <section className="notice"><h2>In review</h2><p>A reviewer reads your first article before it goes live. To change it, withdraw it, then submit it again.</p>
+        <section className="notice"><h2>In review</h2><p>A reviewer reads your first article before it goes live. We’ll email you when it’s decided. To change it now, withdraw it, then submit it again.</p>
           <ActionForm action={withdrawSubmissionAction} values={values} submit="Withdraw from review" buttonClass="secondary-button" /></section>
       )}
       {version.state === "draft" && version.feedback && <section className="notice notice--attention"><h2>Changes requested</h2><p className="preserve-lines">{version.feedback}</p></section>}
@@ -82,11 +83,6 @@ export default async function EditArticle({ params }: Props) {
 
         {editable && (
           <div className="workspace-section">
-            <section className="workspace-section">
-              <h2>Details</h2>
-              <ArticleDetailsForm articleId={articleId} article={{ ...version, slug: article.slug }} addressFixed={article.status !== "draft"}
-                topics={topics.some(({ id }) => id === version.topicId) ? topics : [{ id: version.topicId, name: topic }, ...topics]} />
-            </section>
             {!blocked && (
               <section className="workspace-section" aria-labelledby="publish-title">
                 <h2 id="publish-title">Publish</h2>
@@ -96,14 +92,22 @@ export default async function EditArticle({ params }: Props) {
                   ))}</ul></>
                 ) : <p>{trusted ? "Everything is ready. Your article goes live at once." : "Everything is ready. A reviewer reads your first article. After it’s approved, you publish on your own."}</p>}
                 <p>Your article must follow the <Link className="inline-link" href="/rules">content rules</Link>.</p>
+                {sections.length > 0 && <Link className="text-link" href={`/write/${articleId}/preview`}>Preview the whole article</Link>}
                 <ActionForm action={publishAction} values={values} submit={trusted ? article.status === "draft" ? "Publish" : "Publish update" : "Submit for review"} disabled={problems.length > 0} />
               </section>
             )}
-            <ActionForm action={deleteArticleDraftAction} values={values} submit={article.status === "draft" ? "Delete article" : "Delete update"} buttonClass="danger-button"
-              confirm={article.status === "draft" ? "Delete this article and all its sections? This can’t be undone." : "Delete this update? The published version stays as it is."} />
+            <section className="workspace-section">
+              <h2>Details</h2>
+              <ArticleDetailsForm articleId={articleId} article={{ ...version, slug: article.slug }} addressFixed={article.status !== "draft"}
+                topics={topics.some(({ id }) => id === version.topicId) ? topics : [{ id: version.topicId, name: topic }, ...topics]} />
+            </section>
           </div>
         )}
       </div>
+      {editable && <div className="delete-row">
+            <ActionForm action={deleteArticleDraftAction} values={values} submit={article.status === "draft" ? "Delete article" : "Delete update"} buttonClass="danger-button"
+              confirm={article.status === "draft" ? "Delete this article and all its sections? This can’t be undone." : "Delete this update? The published version stays as it is."} />
+      </div>}
     </div>
   );
 }
