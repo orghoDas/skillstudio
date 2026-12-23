@@ -19,3 +19,6 @@ export const withIncluded = (chosen: Iterable<Permission>) => new Set([...chosen
 export const roleLabels = { member: "Member", admin: "Superuser" } as const;
 
 export const formatTime = (date: Date) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
+
+/** Names the feedback a reviewer hasn't sent. A new submission of the same version starts empty. */
+export const reviewDraft = (staffId: string, versionId: string, submittedAt: Date) => `${staffId}:${versionId}:${submittedAt.getTime()}`;

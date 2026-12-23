@@ -25,7 +25,7 @@ async function attempt(work: () => Promise<ActionState>): Promise<ActionState> {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof FieldError || error instanceof ArticleError) return { error: error.message };
+    if (error instanceof FieldError || error instanceof ArticleError) return { error: error.message, field: error.field };
     throw error;
   }
 }
@@ -56,17 +56,18 @@ function tellAuthor(articleId: string, write: (to: string, url: string) => Email
 
 export async function decideReviewAction(_: ActionState, form: FormData): Promise<ActionState> {
   const staff = await requireStaff("reviews_decide");
+  let articleId = "";
   const state = await attempt(async () => {
     const versionId = id(form, "versionId");
     const submittedAt = text(form, "submittedAt", "Submission", 40);
     const publish = choice(form, "decision", "Decision", ["publish", "return"]) === "publish";
-    const articleId = await decideReview(staff.id, versionId, submittedAt, publish ? { publish } : { publish, feedback: text(form, "feedback", "Feedback", 2000) });
+    articleId = await decideReview(staff.id, versionId, submittedAt, publish ? { publish } : { publish, feedback: text(form, "feedback", "Feedback", 2000) });
     if (publish) tellAuthor(articleId, articleApprovedEmail, "read"); else tellAuthor(articleId, articleReturnedEmail);
     return {};
   });
   if (state.error) return state;
   revalidatePath("/", "layout");
-  redirect("/ops/reviews");
+  redirect(`/ops/reviews?decided=${articleId}`);
 }
 
 export async function changeRoleAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -145,10 +146,12 @@ export async function restoreArticleAction(_: ActionState, form: FormData) {
 }
 
 export async function dismissReportsAction(_: ActionState, form: FormData) {
-  return moderate(form, async (staffId, articleId) => {
+  const state = await moderate(form, async (staffId, articleId) => {
     await dismissReports(staffId, articleId, text(form, "reports", "Reports", 4000).split(",").filter(isId));
     return "Reports dismissed";
   });
+  if (state.error) return state;
+  redirect(`/ops/reports?dismissed=${id(form, "articleId")}`);
 }
 
 export async function setAuthorTrustAction(_: ActionState, form: FormData): Promise<ActionState> {

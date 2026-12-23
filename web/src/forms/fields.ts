@@ -1,13 +1,15 @@
-export type ActionState = { ok?: string; error?: string; codes?: string[] };
+export type ActionState = { ok?: string; error?: string; /** The input the error is about. */ field?: string; codes?: string[] };
 
 /** A form value that is safe to show back to the person who sent it. */
-export class FieldError extends Error {}
+export class FieldError extends Error {
+  constructor(message: string, readonly field?: string) { super(message); }
+}
 
 export function text(form: FormData, name: string, label: string, max: number, required = true) {
   const raw = form.get(name);
   const value = typeof raw === "string" ? raw.replaceAll("\0", "").replaceAll("\r\n", "\n").trim() : "";
-  if (required && !value) throw new FieldError(`${label} is required.`);
-  if (value.length > max) throw new FieldError(`${label} must be ${max.toLocaleString("en-US")} characters or fewer.`);
+  if (required && !value) throw new FieldError(`${label} is required.`, name);
+  if (value.length > max) throw new FieldError(`${label} must be ${max.toLocaleString("en-US")} characters or fewer.`, name);
   return value;
 }
 
@@ -15,20 +17,20 @@ export function text(form: FormData, name: string, label: string, max: number, r
 export function longText(form: FormData, name: string, label: string, max: number) {
   const raw = form.get(name);
   const value = typeof raw === "string" ? raw.replaceAll("\0", "").replaceAll("\r\n", "\n").trimEnd() : "";
-  if (value.length > max) throw new FieldError(`${label} must be ${max.toLocaleString("en-US")} characters or fewer.`);
+  if (value.length > max) throw new FieldError(`${label} must be ${max.toLocaleString("en-US")} characters or fewer.`, name);
   return value;
 }
 
 export function choice<T extends string>(form: FormData, name: string, label: string, options: readonly T[]) {
   const value = options.find((option) => option === form.get(name));
-  if (!value) throw new FieldError(`Choose a ${label.toLowerCase()}.`);
+  if (!value) throw new FieldError(`Choose a ${label.toLowerCase()}.`, name);
   return value;
 }
 
 export function wholeNumber(form: FormData, name: string, label: string, min: number, max: number) {
   const raw = form.get(name);
   const value = typeof raw === "string" && /^\d{1,6}$/.test(raw) ? Number(raw) : NaN;
-  if (!(value >= min && value <= max)) throw new FieldError(`${label} must be a whole number from ${min} to ${max}.`);
+  if (!(value >= min && value <= max)) throw new FieldError(`${label} must be a whole number from ${min} to ${max}.`, name);
   return value;
 }
 

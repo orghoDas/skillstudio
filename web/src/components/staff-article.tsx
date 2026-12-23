@@ -50,7 +50,7 @@ export function AuthorDetails({ author }: { author: { publicName: string; handle
 
 export function AuthorTrustForm({ author }: { author: { userId: string; publicName: string; trust: typeof trustLevels[number] } }) {
   return (
-    <ActionForm action={setAuthorTrustAction} values={{ authorId: author.userId }} submit="Save publishing rights" buttonClass="secondary-button" confirm={`Change what ${author.publicName} can publish?`}>
+    <ActionForm guard action={setAuthorTrustAction} values={{ authorId: author.userId }} submit="Save publishing rights" buttonClass="secondary-button" confirm={`Change what ${author.publicName} can publish?`}>
       <Select label="Publishing rights" name="trust" defaultValue={author.trust} options={Object.entries(trustLabels)} />
       <p className="hint">Blocking stops new articles and updates. Articles that are already up stay until someone removes them.</p>
     </ActionForm>

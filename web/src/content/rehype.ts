@@ -16,6 +16,11 @@ export const collectHeadings = (into: Heading[]) => () => (tree: Root) => visit(
 
 const text = (value: string): ElementContent => ({ type: "text", value });
 
+/** The source line each block starts on, in page order, so a preview can follow the text. */
+export const blockLines = (into: number[]) => () => (tree: Root) => {
+  for (const node of tree.children) if (node.type === "element") into.push(node.position?.start.line ?? Infinity);
+};
+
 /** Splits highlighted code into lines, closing and reopening any element that spans several. */
 function splitLines(nodes: ElementContent[]): ElementContent[][] {
   const lines: ElementContent[][] = [[]];
@@ -48,7 +53,7 @@ export const imageFigures = () => (tree: Root) => visit(tree, "element", (node, 
   const images = content.filter((child) => child.type === "element" && child.tagName === "img") as Element[];
   if (!images.length || images.length !== content.length) return;
   parent.children.splice(index, 1, ...images.map(({ properties: { title, ...properties }, ...image }): Element => ({
-    type: "element", tagName: "figure", properties: {},
+    type: "element", tagName: "figure", properties: {}, position: image.position,
     children: [{ ...image, properties }, ...(title ? [{ type: "element", tagName: "figcaption", properties: {}, children: [text(String(title))] } as Element] : [])],
   })));
   return index + images.length;
@@ -59,6 +64,15 @@ export const formulaFrames = () => (tree: Root) => visit(tree, "element", (node,
   if (node.tagName !== "math" || node.properties.display !== "block" || parent?.type !== "element") return;
   Object.assign(parent.properties, { role: "region", ariaLabel: "Formula", tabIndex: 0 });
 });
+
+/** Numbers the tables and says which heading each is under, so they don't all sound the same. */
+export const nameTables = () => (tree: Root) => {
+  let [count, heading] = [0, ""];
+  visit(tree, "element", (node) => {
+    if (/^h[2-6]$/.test(node.tagName)) heading = toString(node);
+    if (node.tagName === "table") node.properties.ariaLabel = `Table ${++count}${heading && `, ${heading}`}`;
+  });
+};
 
 /** Inline styles, such as table alignment and math errors, are blocked by the security policy. */
 export const dropStyles = () => (tree: Root) => visit(tree, "element", (node) => { delete node.properties.style; });

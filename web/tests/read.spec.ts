@@ -25,9 +25,22 @@ test("a guest finds and reads an article on a small phone", async ({ page }) => 
   await page.getByRole("button", { name: "Sections" }).click();
   await page.getByRole("complementary", { name: "Sections" }).getByRole("link", { name: "Add a cache" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Add a cache" })).toBeVisible();
+  // The bar with the section list stays in reach, and a wide diagram opens to fit the screen.
+  await page.getByRole("button", { name: "Open full size" }).first().click();
+  const view = page.getByRole("dialog", { name: "A read with a cache" });
+  expect((await view.getByRole("img").boundingBox())!.width).toBeLessThanOrEqual(320);
+  await view.getByRole("button", { name: "Zoom in" }).click();
+  await expect(view.getByRole("button", { name: "Fit" })).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Next: Move slow work to a queue" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Sections" })).toBeInViewport();
   await page.getByRole("link", { name: "Next: Move slow work to a queue" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Move slow work to a queue" })).toBeVisible();
-  await page.getByRole("link", { name: "More in System design" }).click();
+  await fits();
+  // Nothing else is in this topic, so the newest articles follow.
+  await page.getByRole("region", { name: "Read next" }).getByRole("link", { name: "Why a flex item" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Why a flex item");
+  await page.goto("/topics/system-design");
   await expect(page.getByRole("heading", { level: 1, name: "System design" })).toBeVisible();
   await fits();
   await page.goto("/authors/sample-author");
@@ -64,10 +77,30 @@ test("a reader saves an article and picks up where they stopped", async ({ page 
   await reading.getByRole("link", { name: "Next: Add a cache" }).click();
   await page.getByRole("button", { name: "Next: Move slow work" }).click();
   await page.getByRole("button", { name: "Finish article" }).click();
+  await expect(page.getByRole("heading", { name: "You finished this article" })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Read again" })).toBeVisible();
   await page.goto("/library");
   await expect(reading).toHaveCount(0);
-  await expect(page.getByText("3 of 3 sections read")).toBeVisible();
-  await page.getByRole("button", { name: "Remove System design from scratch" }).click();
-  await expect(page.getByText("wait for you here.")).toBeVisible();
+  const saved = page.getByRole("region", { name: "Saved" });
+  await expect(saved.getByText("3 of 3 sections read")).toBeVisible();
+  await saved.getByRole("button", { name: "Remove System design from scratch" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved.getByRole("button", { name: "Remove System design from scratch" }).click();
+  await expect(page.getByText("Removed from saved.")).toBeVisible();
+  await page.reload();
+  await expect(saved).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Finished" }).getByText("3 of 3 sections read")).toBeVisible();
+});
+
+test("a search points to the section, and choosing a filter is enough", async ({ page }) => {
+  await page.goto("/articles?q=miss");
+  await page.getByRole("main").getByRole("link", { name: "Add a cache" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add a cache" })).toBeVisible();
+  await expect(page.locator(".status-bar")).toContainText("Section 2 of 3");
+  await page.goto("/articles");
+  await page.getByRole("combobox", { name: "Topic", exact: true }).focus();
+  await page.getByRole("combobox", { name: "Topic", exact: true }).selectOption("databases");
+  await expect(page).toHaveURL(/topic=databases/);
+  await expect(page.getByRole("heading", { name: /^\d+ articles?$/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Topic", exact: true })).toBeFocused();
 });

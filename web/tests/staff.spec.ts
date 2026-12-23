@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { loadEnvConfig } from "@next/env";
 import { expect, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { emailLink, fitsPhones, newMember, signIn, test } from "./helpers";
+import { confirm, emailLink, fitsPhones, newMember, signIn, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
@@ -63,7 +63,6 @@ async function writer(browser: Browser, headers?: Record<string, string>) {
   return { page, email, handle, title, id: id as string };
 }
 
-const accept = (page: Page) => page.on("dialog", (dialog) => dialog.accept());
 const fits = async (page: Page, path: string) => {
   await page.goto(path);
   await fitsPhones(page);
@@ -76,7 +75,7 @@ test("an article is returned, changed, approved, reported and taken down everywh
     if (message.type() === "error" && /content security policy|hydrat/i.test(message.text())) problems.push(message.text());
   });
   const [author, reviewer, reader] = await Promise.all([writer(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), person(browser, extraHTTPHeaders), superuser(page)]);
-  for (const target of [page, author.page, reviewer.page, reader.page]) { watch(target); accept(target); }
+  for (const target of [page, author.page, reviewer.page, reader.page]) watch(target);
   expect((await reviewer.page.request.get("/ops")).status()).toBe(404);
 
   // A superuser makes someone a reviewer.
@@ -85,6 +84,7 @@ test("an article is returned, changed, approved, reported and taken down everywh
   await page.getByRole("link", { name: reviewer.email }).click();
   await page.getByLabel("Publish or return articles").check();
   await page.getByRole("button", { name: "Save permissions" }).click();
+  await confirm(page, "Save permissions");
   await expect(page.getByText("Permissions saved")).toBeVisible();
   await expect(page.getByLabel("See articles waiting for review")).toBeChecked();
 
@@ -101,8 +101,24 @@ test("an article is returned, changed, approved, reported and taken down everywh
   await expect(review.getByRole("heading", { name: "What changed" })).toHaveCount(0);
   await expect(review.getByText("Second line.")).toBeVisible();
   await review.getByLabel("Feedback for the author").fill("Explain the second line.");
-  await review.getByRole("button", { name: "Return to author" }).click();
+  await expect(review.getByText("Your text is kept in this browser.")).toBeVisible();
+  // Closing the tab keeps the feedback, and leaving doesn't ask.
+  const reviewPath = new URL(review.url()).pathname;
+  await review.getByRole("link", { name: "Reviews", exact: true }).last().click();
   await expect(review.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
+  const again = await review.context().newPage();
+  await again.goto(reviewPath);
+  await expect(again.getByLabel("Feedback for the author")).toHaveValue("Explain the second line.");
+  // Publishing would drop it, so that asks.
+  await again.getByRole("button", { name: "Publish article" }).click();
+  await expect(again.getByRole("alertdialog")).toContainText("unsaved changes");
+  await again.close();
+  await review.getByRole("link", { name: author.title }).click();
+  await expect(review.getByLabel("Feedback for the author")).toHaveValue("Explain the second line.");
+  await review.getByRole("button", { name: "Return to author" }).click();
+  await expect(review.getByText(`“${author.title}” is back with`)).toBeVisible();
+  const drafts = () => review.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("skillstudio-draft:")).length);
+  await expect.poll(drafts).toBe(0);
 
   await author.page.goto(await emailLink(author.email, "Your SkillStudio article needs changes"));
   await expect(author.page.getByText("Explain the second line.")).toBeVisible();
@@ -120,7 +136,8 @@ test("an article is returned, changed, approved, reported and taken down everywh
   await expect(changes.locator(".change-line--added")).toHaveText(/Added: Second line, explained\.\s*$/);
   await fits(review, new URL(review.url()).pathname);
   await review.getByRole("button", { name: "Publish article" }).click();
-  await expect(review.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
+  await confirm(review, "Publish article");
+  await expect(review.getByText(`“${author.title}” is published.`)).toBeVisible();
   await author.page.goto(await emailLink(author.email, "Your SkillStudio article is live"));
   await expect(author.page.getByRole("heading", { level: 1 })).toContainText(author.title);
 
@@ -141,8 +158,10 @@ test("an article is returned, changed, approved, reported and taken down everywh
   await page.goto("/ops/reports");
   await page.getByRole("table", { name: "Reported articles" }).or(page.getByRole("region", { name: "Reported articles" })).getByRole("link", { name: author.title }).click();
   await expect(page.getByText("Copied from a book.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Operations" }).getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "true");
   await page.getByLabel("Reason", { exact: true }).fill("Copied work isn’t allowed.");
   await page.getByRole("button", { name: "Remove article" }).click();
+  await confirm(page, "Remove article");
   await expect(page.getByRole("button", { name: "Restore article" })).toBeVisible();
   for (const path of places) expect(await shown(path), path).toBe(false);
   for (const path of [...pages, `/report/${author.handle}`]) expect((await reader.page.request.get(path)).status(), path).toBe(404);
@@ -151,6 +170,7 @@ test("an article is returned, changed, approved, reported and taken down everywh
 
   await page.getByLabel("Publishing rights").selectOption("blocked");
   await page.getByRole("button", { name: "Save publishing rights" }).click();
+  await confirm(page, "Save publishing rights");
   await expect(page.getByText("Publishing rights saved")).toBeVisible();
   await author.page.goto("/write");
   await expect(author.page.getByText("Our staff have stopped this account from publishing.")).toBeVisible();
@@ -170,7 +190,7 @@ test("staff add, rename, move and retire topics", async ({ page, browser, extraH
   const name = `Topic ${randomUUID().slice(0, 8)}`;
   await page.getByLabel("New topic").fill(name);
   await page.getByRole("button", { name: "Add topic" }).click();
-  await expect(page.getByLabel(`Name of ${name}`)).toBeVisible();
+  await page.getByText(`Edit ${name}`).click();
   await page.getByLabel(`Name of ${name}`).fill(`${name} renamed`);
   await page.getByRole("button", { name: `Rename ${name}` }).click();
   await expect(page.getByLabel(`Name of ${name} renamed`)).toBeVisible();
@@ -201,11 +221,11 @@ test("a deactivated account is signed out at once and can't sign in until reacti
   const member = await person(browser, extraHTTPHeaders);
   await superuser(page);
   await openOperations(page);
-  page.on("dialog", (dialog) => dialog.accept());
   await page.goto(`/ops/people?q=${encodeURIComponent(member.email)}`);
   await page.getByRole("link", { name: member.email }).click();
   await page.getByLabel("Reason").fill("Reported spam");
   await page.getByRole("button", { name: "Deactivate account" }).click();
+  await confirm(page, "Deactivate account");
   await expect(page.getByRole("button", { name: "Reactivate account" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Reported spam" })).toBeVisible();
 
@@ -215,6 +235,7 @@ test("a deactivated account is signed out at once and can't sign in until reacti
   await expect(member.page.locator(".form-message--error")).toContainText("may be deactivated");
   await page.getByLabel("Reason").fill("Mistake");
   await page.getByRole("button", { name: "Reactivate account" }).click();
+  await confirm(page, "Reactivate account");
   await expect(page.getByRole("button", { name: "Deactivate account" })).toBeVisible();
   await member.page.goto("/sign-in?next=%2Flibrary");
   await signIn(member.page, member.email);
@@ -223,7 +244,7 @@ test("a deactivated account is signed out at once and can't sign in until reacti
   await page.goto("/ops/audit");
   await page.getByLabel("Email or article address").fill(member.email);
   await page.getByLabel("Action").selectOption("person.deactivated");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("1 event", { exact: true })).toBeVisible();
   await page.goto("/ops/audit?from=2026-02-31&action=constructor&page=9e9");
   await expect(page.getByRole("heading", { name: "Audit history" })).toBeVisible();

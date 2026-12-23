@@ -1,5 +1,6 @@
 import { createArticleAction, saveProfileAction, updateArticleAction } from "@/articles/actions";
 import { ActionForm } from "./action-form";
+import { AutosaveForm } from "./autosave-form";
 import { Field, Select, TextArea } from "./form";
 
 type Profile = { handle: string; publicName: string; bio: string; website: string | null };
@@ -23,7 +24,7 @@ export function NewArticleForm({ topics }: { topics: Topic[] }) {
   return (
     <ActionForm action={createArticleAction} submit="Create draft" guard>
       <Field label="Title" name="title" maxLength={140} required hint="You can change this later." />
-      <Select label="Topic" name="topicId" options={topicOptions(topics)} />
+      <Select label="Topic" name="topicId" placeholder="Choose a topic" options={topicOptions(topics)} />
     </ActionForm>
   );
 }
@@ -32,12 +33,12 @@ export function ArticleDetailsForm({ articleId, article, topics, addressFixed }:
   articleId: string; article: { title: string; summary: string; topicId: string; slug: string }; topics: Topic[]; addressFixed: boolean;
 }) {
   return (
-    <ActionForm action={updateArticleAction} values={{ articleId }} submit="Save details" buttonClass="secondary-button" guard>
+    <AutosaveForm action={updateArticleAction} values={{ articleId }} label="Details">
       <Field label="Title" name="title" defaultValue={article.title} maxLength={140} required />
       <TextArea label="Summary" name="summary" defaultValue={article.summary} rows={3} maxLength={320} hint="One or two sentences. Readers see it in lists and search results." />
       <Select label="Topic" name="topicId" defaultValue={article.topicId} options={topicOptions(topics)} />
       <Field label="Address" name="slug" defaultValue={article.slug} maxLength={120} required readOnly={addressFixed} autoCapitalize="none" spellCheck={false}
         hint={addressFixed ? "This can’t change after an article is published." : "The end of the article’s link. It’s fixed once you publish."} />
-    </ActionForm>
+    </AutosaveForm>
   );
 }

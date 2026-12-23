@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "./confirm";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 // Forms with typed text that hasn't been saved. Shared, so any link or button on the page can ask first.
@@ -7,7 +8,10 @@ const unsaved = new Set<HTMLFormElement>();
 const listeners = new Set<() => void>();
 // Forms that can save themselves. Each returns whether everything typed is now stored.
 const autosaves = new Map<HTMLFormElement, () => Promise<boolean>>();
-const question = "You have unsaved changes. Continue without saving them?";
+// Forms whose text is also kept in this browser. Leaving the page loses nothing, but sending another form there might.
+const kept = new Set<HTMLFormElement>();
+const draftPrefix = "skillstudio-draft:";
+const question = "You have unsaved changes. If you go on, they’re lost.";
 
 function mark(form: HTMLFormElement, dirty: boolean) {
   if (dirty === unsaved.has(form)) return;
@@ -26,24 +30,31 @@ export const useUnsaved = () => useSyncExternalStore(subscribe, () => unsaved.si
 /** False when another form has unsaved changes and the person chose to stay. Forms that save themselves do so first. */
 export async function mayLeave(submitting?: HTMLFormElement) {
   for (const form of [...unsaved]) if (form !== submitting && await autosaves.get(form)?.()) mark(form, false);
-  return confirmLeave(submitting);
+  const others = waiting(submitting);
+  if (others.length && !await ask(question, "Continue without saving")) return false;
+  others.forEach((form) => mark(form, false));
+  return true;
 }
 
-function confirmLeave(submitting?: HTMLFormElement) {
-  const others = [...unsaved].filter((form) => form !== submitting);
+const waiting = (submitting?: HTMLFormElement) => [...unsaved].filter((form) => form !== submitting && (submitting || !kept.has(form)));
+
+/** Back and Forward need the answer at once, which only the browser's own box can give. */
+function confirmBack() {
+  const others = waiting();
   if (!others.length) return true;
   if (!window.confirm(question)) return false;
   others.forEach((form) => mark(form, false));
   return true;
 }
 
-const contents = (form: HTMLFormElement) => JSON.stringify([...new FormData(form)].map(([name, value]) => [name, String(value)]));
+/** Everything in a form as one string, to compare later. */
+export const contents = (form: HTMLFormElement) => JSON.stringify([...new FormData(form)].map(([name, value]) => [name, String(value)]));
 
 function onClick(event: MouseEvent) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
   if (!link || link.getAttribute("target") === "_blank" || link.hasAttribute("download") || link.getAttribute("href")!.startsWith("#")) return;
-  if (!unsaved.size) return;
+  if (!waiting().length) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   // Nothing is unsaved by the second click, so it goes through.
@@ -51,13 +62,13 @@ function onClick(event: MouseEvent) {
 }
 
 function onUnload(event: BeforeUnloadEvent) {
-  if (unsaved.size) event.preventDefault();
+  if (waiting().length) event.preventDefault();
 }
 
 /** Browsers that support it also ask before Back and Forward. */
 function onNavigate(event: Event) {
   const { navigationType, cancelable } = event as Event & { navigationType?: string };
-  if (navigationType === "traverse" && cancelable && !confirmLeave()) event.preventDefault();
+  if (navigationType === "traverse" && cancelable && !confirmBack()) event.preventDefault();
 }
 
 subscribeToPage();
@@ -119,6 +130,47 @@ export function useUnsavedForm(ref: RefObject<HTMLFormElement | null>, enabled: 
     };
   }, [ref, enabled, saved]);
   return dirty;
+}
+
+/** Keeps a form's text area in this browser, so closing the tab doesn't lose it. Returns whether that's working. */
+export function useDraft(ref: RefObject<HTMLFormElement | null>, key?: string) {
+  const [works, setWorks] = useState(false);
+  useEffect(() => {
+    const form = ref.current;
+    const area = form?.querySelector("textarea");
+    if (!key || !form || !area) return;
+    const keep = () => {
+      try {
+        if (area.value) localStorage.setItem(draftPrefix + key, area.value); else localStorage.removeItem(draftPrefix + key);
+        kept.add(form);
+      } catch {
+        kept.delete(form); // Storage is off or full, so leaving asks first.
+      }
+      setWorks(kept.has(form));
+    };
+    area.addEventListener("input", keep);
+    try {
+      const text = localStorage.getItem(draftPrefix + key);
+      if (text && !area.value) {
+        area.value = text;
+        area.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } catch { /* Storage is off. */ }
+    return () => {
+      area.removeEventListener("input", keep);
+      kept.delete(form);
+    };
+  }, [ref, key]);
+  return works;
+}
+
+/** Deletes kept drafts whose key starts with `start`, except the ones listed. */
+export function forgetDrafts(start = "", except: string[] = []) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(draftPrefix + start) && !except.includes(key.slice(draftPrefix.length))) localStorage.removeItem(key);
+    }
+  } catch { /* Nothing was stored. */ }
 }
 
 /** Saves with Ctrl+S or Command+S from inside the form. */

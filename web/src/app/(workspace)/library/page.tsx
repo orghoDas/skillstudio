@@ -4,16 +4,16 @@ import { ArrowRight } from "lucide-react";
 import { loadLibrary } from "@/articles/library";
 import { requireUser } from "@/auth/session";
 import { ArticleRow } from "@/components/article-row";
-import { SaveForm } from "@/components/reader-forms";
+import { RemoveSavedForm } from "@/components/reader-forms";
 
 export const metadata: Metadata = { title: "Library" };
 
 export default async function Library() {
-  const { reading, saved } = await loadLibrary((await requireUser()).id);
+  const { reading, finished, saved } = await loadLibrary((await requireUser()).id);
   return (
     <div className="shell workspace-page">
       <h1>Library</h1>
-      {!reading.length && !saved.length && <div className="empty"><p>Articles you save, or start and don’t finish, wait for you here.</p><Link href="/articles" className="text-link">Browse articles <ArrowRight size={16} aria-hidden /></Link></div>}
+      {!reading.length && !finished.length && !saved.length && <div className="empty"><p>Articles you save or start reading are kept here.</p><Link href="/articles" className="text-link">Browse articles <ArrowRight size={16} aria-hidden /></Link></div>}
       {reading.length > 0 && (
         <section className="workspace-section" aria-labelledby="reading">
           <h2 id="reading">Continue reading</h2>
@@ -26,8 +26,14 @@ export default async function Library() {
         <section className="workspace-section" aria-labelledby="saved">
           <h2 id="saved">Saved</h2>
           <div className="article-list">{saved.map(({ article, progress }) => (
-            <ArticleRow key={article.id} article={article} progress={progress}><div className="row-action"><SaveForm slug={article.slug} title={article.title} saved /></div></ArticleRow>
+            <ArticleRow key={article.id} article={article} progress={progress}><RemoveSavedForm slug={article.slug} title={article.title} /></ArticleRow>
           ))}</div>
+        </section>
+      )}
+      {finished.length > 0 && (
+        <section className="workspace-section" aria-labelledby="finished">
+          <h2 id="finished">Finished</h2>
+          <div className="article-list">{finished.map(({ article, progress }) => <ArticleRow key={article.id} article={article} progress={progress} />)}</div>
         </section>
       )}
     </div>

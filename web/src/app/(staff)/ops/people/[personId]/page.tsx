@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ArrowLeft } from "lucide-react";
 import { getAuthorForStaff } from "@/articles/moderation";
 import { plural, statusLabels } from "@/articles/text";
 import { ActionForm } from "@/components/action-form";
 import { Select, TextArea } from "@/components/form";
-import { AuditTable } from "@/components/ops";
+import { AuditTable, OpsNav } from "@/components/ops";
 import { PermissionChecks } from "@/components/permission-checks";
 import { AuthorDetails, AuthorTrustForm } from "@/components/staff-article";
 import { permissions } from "@/db/schema";
@@ -16,13 +17,20 @@ import { changeGrantsAction, changeRoleAction, resetAuthenticatorAction, setDeac
 import { formatTime, permissionLabels, roleLabels } from "@/staff/labels";
 import { getPerson, listAudit } from "@/staff/people";
 
-export const metadata: Metadata = { title: "Person" };
+type Props = { params: Promise<{ personId: string }> };
 
-export default async function Person({ params }: { params: Promise<{ personId: string }> }) {
+const load = cache(async (personId: string) => {
   const staff = await requireStaff("people_view");
+  return { staff, person: isId(personId) && await getPerson(personId) || notFound() };
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: (await load((await params).personId)).person.name };
+}
+
+export default async function Person({ params }: Props) {
   const { personId } = await params;
-  const person = isId(personId) ? await getPerson(personId) : null;
-  if (!person) notFound();
+  const { staff, person } = await load(personId);
   const values = { personId };
   const author = await getAuthorForStaff(personId);
   const moderates = staff.permissions.has("articles_moderate");
@@ -32,6 +40,7 @@ export default async function Person({ params }: { params: Promise<{ personId: s
   const inactive = Boolean(person.disabledAt);
   return (
     <div className="shell workspace-page form-page">
+      <OpsNav permissions={staff.permissions} />
       <Link href="/ops/people" className="text-link"><ArrowLeft size={17} aria-hidden /> People</Link>
       <div>
         <h1>{person.name}</h1>
@@ -42,14 +51,14 @@ export default async function Person({ params }: { params: Promise<{ personId: s
         <>
           <section className="workspace-section">
             <h2>Role</h2>
-            <ActionForm action={changeRoleAction} values={values} submit="Save role" buttonClass="secondary-button" confirm={`Change the role of ${person.email}?`}>
+            <ActionForm guard action={changeRoleAction} values={values} submit="Save role" buttonClass="secondary-button" confirm={`Change the role of ${person.email}?`}>
               <Select label="Role" name="role" defaultValue={person.role} options={Object.entries(roleLabels)} />
             </ActionForm>
           </section>
           <section className="workspace-section">
             <h2>Staff permissions</h2>
             {person.role === "admin" ? <p>Superusers have every permission.</p> : (
-              <ActionForm action={changeGrantsAction} values={values} submit="Save permissions" buttonClass="secondary-button" confirm={`Change what ${person.email} can do in Operations?`}>
+              <ActionForm guard action={changeGrantsAction} values={values} submit="Save permissions" buttonClass="secondary-button" confirm={`Change what ${person.email} can do in Operations?`}>
                 <PermissionChecks options={permissions.map((permission) => [permission, permissionLabels[permission]])} granted={person.grants} />
               </ActionForm>
             )}
@@ -79,7 +88,7 @@ export default async function Person({ params }: { params: Promise<{ personId: s
         <section className="workspace-section">
           <h2>Account support</h2>
           {!inactive && <ActionForm action={signOutEverywhereAction} values={values} submit="Sign out everywhere" buttonClass="secondary-button" confirm={`Sign ${person.email} out on every device?`} />}
-          <ActionForm key={String(inactive)} action={setDeactivatedAction} values={{ ...values, change: inactive ? "reactivate" : "deactivate" }}
+          <ActionForm guard key={String(inactive)} action={setDeactivatedAction} values={{ ...values, change: inactive ? "reactivate" : "deactivate" }}
             submit={inactive ? "Reactivate account" : "Deactivate account"} buttonClass={inactive ? "secondary-button" : "danger-button"}
             confirm={inactive ? `Let ${person.email} sign in again?` : `Deactivate ${person.email}? They’re signed out now and can’t sign in. Their articles stay up until someone removes them.`}>
             <TextArea label="Reason" name="reason" rows={2} maxLength={500} hint="Kept in the audit history." required />

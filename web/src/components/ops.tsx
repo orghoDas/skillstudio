@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { CurrentLink } from "./current-link";
 import { auditLabels, type AuditAction } from "@/audit/record";
+import { countWaiting } from "@/articles/moderation";
 import { plural, trustLabels } from "@/articles/text";
-import { TableScroll } from "@/components/table-scroll";
+import { StaffTable } from "@/components/staff-table";
 import type { Permission } from "@/staff/permissions";
 import { formatTime, permissionLabels, roleLabels } from "@/staff/labels";
 import type { listAudit } from "@/staff/people";
@@ -15,10 +16,14 @@ export const opsPages: { href: string; name: string; permission: Permission }[] 
   { href: "/ops/audit", name: "Audit history", permission: "audit_view" },
 ];
 
-export function OpsNav({ permissions }: { permissions: ReadonlySet<Permission> }) {
+export async function OpsNav({ permissions }: { permissions: ReadonlySet<Permission> }) {
+  const waiting = await countWaiting();
+  const counts: Record<string, number> = { "/ops/reviews": waiting.reviews, "/ops/reports": waiting.reports };
   return (
     <nav className="ops-nav" aria-label="Operations">
-      {opsPages.filter(({ permission }) => permissions.has(permission)).map(({ href, name }) => <CurrentLink key={href} section href={href}>{name}</CurrentLink>)}
+      {opsPages.filter(({ permission }) => permissions.has(permission)).map(({ href, name }) => (
+        <CurrentLink key={href} section below={href === "/ops/reports" ? "/ops/articles" : undefined} href={href}>{name}{counts[href] > 0 && <span className="count">{counts[href]}<span className="visually-hidden"> waiting</span></span>}</CurrentLink>
+      ))}
     </nav>
   );
 }
@@ -52,20 +57,10 @@ function describeDetail({ from, to, version, remaining, feedback, reason, name, 
 export function AuditTable({ items, showTarget }: { items: Awaited<ReturnType<typeof listAudit>>["items"]; showTarget?: boolean }) {
   if (!items.length) return <p className="empty">Nothing recorded yet.</p>;
   return (
-    <TableScroll label="Audit events">
-      <table>
-        <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th>{showTarget && <th scope="col">On</th>}<th scope="col">Details</th></tr></thead>
-        <tbody>{items.map((event) => (
-          <tr key={event.id}>
-            <td className="number">{formatTime(event.createdAt)}</td>
-            <td>{event.actor ?? "Setup command"}</td>
-            <td>{auditLabels[event.action as AuditAction] ?? event.action}</td>
-            {showTarget && <td>{event.person ?? event.article ?? event.topic ?? "Deleted article"}</td>}
-            <td>{describeDetail(event.detail)}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </TableScroll>
+    <StaffTable label="Audit events" columns={["When", "Who", "Action", ...(showTarget ? ["On"] : []), "Details"]} rows={items.map((event) => ({ key: event.id, cells: [
+      <span key="time" className="number">{formatTime(event.createdAt)}</span>, event.actor ?? "Setup command", auditLabels[event.action as AuditAction] ?? event.action,
+      ...(showTarget ? [event.person ?? event.article ?? event.topic ?? "Deleted article"] : []), describeDetail(event.detail),
+    ] }))} />
   );
 }
 

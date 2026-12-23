@@ -10,15 +10,18 @@ import { deleteImages } from "@/content/image-store";
 import { imageKey, imageSizes } from "@/content/images";
 import { findMedia } from "@/content/markdown";
 import { staffPermissions } from "@/staff/permissions";
-import { countWords, handleProblem, sectionSlug, slugify } from "./text";
+import { countWords, handleProblem, newSection, sectionSlug, slugify } from "./text";
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Reader = Pick<Database, "select">;
 type Section = typeof articleSections.$inferSelect;
 
 /** An expected refusal whose message is safe to show. */
-export class ArticleError extends Error {}
-export const refuse: (message: string) => never = (message: string): never => { throw new ArticleError(message); };
+export class ArticleError extends Error {
+  constructor(message: string, readonly field?: string) { super(message); }
+}
+/** `field` names the input to show the message under. */
+export const refuse: (message: string, field?: string) => never = (message: string, field?: string): never => { throw new ArticleError(message, field); };
 
 export const maxSections = 50;
 
@@ -44,6 +47,7 @@ async function lockDraft(tx: Transaction, userId: string, articleId: string) {
   const owned = await lockOwned(tx, userId, articleId);
   if (!owned.working) return refuse("Start an update to change a published article.");
   if (owned.working.state === "in_review") return refuse("Withdraw the article from review before editing.");
+  await tx.update(articleVersions).set({ updatedAt: new Date() }).where(eq(articleVersions.id, owned.working.id));
   return { ...owned, version: owned.working };
 }
 
@@ -54,7 +58,7 @@ export type ProfileDetails = { handle: string; publicName: string; bio: string; 
 /** Creates or updates someone's public profile. The handle is fixed once an article has been published under it. */
 export async function saveProfile(userId: string, { handle, ...details }: ProfileDetails) {
   const problem = handleProblem(handle);
-  if (problem) refuse(problem);
+  if (problem) refuse(problem, "handle");
   await database().transaction(async (tx) => {
     const [user] = await tx.select({ id: users.id }).from(users)
       .where(and(eq(users.id, userId), eq(users.emailVerified, true), sql`${users.disabledAt} is null`)).for("update");
@@ -62,15 +66,15 @@ export async function saveProfile(userId: string, { handle, ...details }: Profil
     const current = await lockAuthor(tx, userId);
     if (current && current.handle !== handle) {
       const [published] = await tx.select({ id: articles.id }).from(articles).where(and(eq(articles.authorId, userId), ne(articles.status, "draft"))).limit(1);
-      if (published) refuse("Your handle can’t change after you publish, because links to your page use it.");
+      if (published) refuse("Your handle can’t change after you publish, because links to your page use it.", "handle");
     }
     const [taken] = await tx.select({ userId: authorProfiles.userId }).from(authorProfiles).where(and(eq(authorProfiles.handle, handle), ne(authorProfiles.userId, userId)));
-    if (taken) refuse("That handle isn’t available.");
+    if (taken) refuse("That handle isn’t available.", "handle");
     // The unique handle still decides if two people ask at the same moment.
     const saved = current
       ? await tx.update(authorProfiles).set({ handle, ...details }).where(eq(authorProfiles.userId, userId)).returning({ userId: authorProfiles.userId })
       : await tx.insert(authorProfiles).values({ userId, handle, ...details }).onConflictDoNothing().returning({ userId: authorProfiles.userId });
-    if (!saved.length) refuse("That handle isn’t available.");
+    if (!saved.length) refuse("That handle isn’t available.", "handle");
   });
 }
 
@@ -84,7 +88,7 @@ export const activeTopics = () => database().select({ id: topics.id, slug: topic
 
 async function checkTopic(tx: Reader, topicId: string) {
   const [topic] = await tx.select({ id: topics.id }).from(topics).where(and(eq(topics.id, topicId), eq(topics.active, true)));
-  if (!topic) refuse("Choose a topic from the list.");
+  if (!topic) refuse("Choose a topic from the list.", "topicId");
 }
 
 // Writing
@@ -112,9 +116,9 @@ export async function updateDetails(userId: string, articleId: string, { slug, .
     if (content.topicId !== version.topicId) await checkTopic(tx, content.topicId);
     if (slug !== article.slug) {
       if (article.status !== "draft") refuse("The address can’t change after an article is published.");
-      if (!slug || slugify(slug, "") !== slug) refuse("Use lowercase letters, numbers and single hyphens in the address.");
+      if (!slug || slugify(slug, "") !== slug) refuse("Use lowercase letters, numbers and single hyphens in the address.", "slug");
       const [taken] = await tx.select({ id: articles.id }).from(articles).where(eq(articles.slug, slug));
-      if (taken) refuse("Another article has that address.");
+      if (taken) refuse("Another article has that address.", "slug");
       await tx.update(articles).set({ slug }).where(eq(articles.id, articleId));
     }
     await tx.update(articleVersions).set(content).where(eq(articleVersions.id, version.id));
@@ -181,6 +185,7 @@ export type Problem = { message: string; section?: { id: string; title: string }
 export async function sectionProblems(db: Pick<Database, "select" | "insert">, articleId: string, { id: sectionId, title, body }: Pick<Section, "id" | "title" | "body">) {
   const problems: Problem[] = [];
   const add = (message: string, line?: number) => problems.push({ message, line, section: { id: sectionId, title } });
+  if (title === newSection) add("Give this section a title.");
   if (!body.trim()) add("Write something in this section.");
   const media = findMedia(body);
   const [diagrams, images] = [await loadDiagrams(db, media.diagrams.map((item) => item.source)), await imageSizes(db, articleId, media.images.map((item) => item.id))];
@@ -293,13 +298,18 @@ export async function setWithdrawn(userId: string, articleId: string, withdrawn:
   });
 }
 
-/** An author's articles with their newest version, by title. */
+/** An author's articles with their newest version, the last edited first. */
 export async function listOwnedArticles(userId: string) {
   const rows = await database().selectDistinctOn([articles.id], {
     id: articles.id, slug: articles.slug, status: articles.status, title: articleVersions.title, state: articleVersions.state, feedback: articleVersions.feedback, topic: topics.name,
+    versionId: articleVersions.id, edited: articleVersions.updatedAt,
   }).from(articles).innerJoin(articleVersions, eq(articleVersions.articleId, articles.id)).innerJoin(topics, eq(topics.id, articleVersions.topicId))
     .where(eq(articles.authorId, userId)).orderBy(asc(articles.id), desc(articleVersions.number));
-  return rows.sort((a, b) => a.title.localeCompare(b.title));
+  const sections = rows.length ? await database().select({
+    versionId: articleSections.versionId, key: articleSections.key, slug: articleSections.slug, title: articleSections.title,
+    wordCount: articleSections.wordCount, codeCount: articleSections.codeCount, diagramCount: articleSections.diagramCount,
+  }).from(articleSections).where(inArray(articleSections.versionId, rows.map((row) => row.versionId))).orderBy(asc(articleSections.position)) : [];
+  return rows.sort((a, b) => b.edited.getTime() - a.edited.getTime()).map((row) => ({ ...row, sections: sections.filter((section) => section.versionId === row.versionId) }));
 }
 
 /** An article as its author sees it, or null for anyone else. */
@@ -317,6 +327,7 @@ export async function getOwnedArticle(userId: string, articleId: string) {
 export async function listReviews() {
   return database().select({
     id: articleVersions.id, title: articleVersions.title, number: articleVersions.number, submittedAt: articleVersions.submittedAt, author: authorProfiles.publicName, topic: topics.name,
+    returned: sql<boolean>`${articleVersions.returnedCopy} is not null`, trust: authorProfiles.trust,
   }).from(articleVersions).innerJoin(articles, eq(articles.id, articleVersions.articleId)).innerJoin(authorProfiles, eq(authorProfiles.userId, articles.authorId))
     .innerJoin(topics, eq(topics.id, articleVersions.topicId)).where(eq(articleVersions.state, "in_review")).orderBy(asc(articleVersions.submittedAt)).limit(100);
 }

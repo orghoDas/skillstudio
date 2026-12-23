@@ -3,7 +3,7 @@ import { loadEnvConfig } from "@next/env";
 import { expect, type Page } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { newMember, test } from "./helpers";
+import { confirm, newMember, test } from "./helpers";
 
 loadEnvConfig(process.cwd());
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, idle_timeout: 1 });
@@ -59,13 +59,17 @@ test("a new person writes and submits an article with only the keyboard", async 
   };
   await type("Handle", "Admin");
   await press("button", "Save and start writing");
-  await expect(page.getByText("That handle isn’t available.")).toBeVisible();
+  await expect(page.getByText("That handle isn’t available.")).toBeInViewport();
+  await expect(page.getByLabel("Handle")).toBeFocused();
+  await expect(page.getByLabel("Handle")).toHaveAttribute("aria-invalid", "true");
   const handle = `k-${randomUUID().slice(0, 18)}`;
   await type("Handle", handle);
   await press("button", "Save and start writing");
 
   await expect(page.getByRole("heading", { level: 1, name: "New article" })).toBeVisible();
   await type("Title", "Scaling a small web app");
+  await tabTo(page, "combobox", "Topic");
+  await page.keyboard.press("S");
   await press("button", "Create draft");
   await expect(page.getByRole("heading", { level: 1, name: "Scaling a small web app" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit for review" })).toBeDisabled();
@@ -94,7 +98,6 @@ test("a new person writes and submits an article with only the keyboard", async 
   }
 
   await type("Summary", "Build a system one piece at a time.");
-  await press("button", "Save details");
   await expect(page.getByText("Details saved")).toBeVisible();
   await press("button", "Submit for review");
   await expect(page.getByRole("heading", { name: "In review" })).toBeVisible();
@@ -117,11 +120,39 @@ test("the editor saves by itself, and says where a mistake is", async ({ page })
   await expect(page.getByRole("button", { name: "Line 5" })).toHaveCount(0);
 
   // Leaving at once saves first, without a question.
-  page.on("dialog", (dialog) => { throw new Error(dialog.message()); });
   await page.keyboard.type("[Last words]");
   await page.getByRole("link", { name: "Caching" }).click();
   await expect(page).toHaveURL(new RegExp(`/write/${article}$`));
   expect(await body()).toContain("[Last words]");
+});
+
+test("the preview follows the caret, and words are formatted from the toolbar or keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { article } = await writer(page);
+  await editor(page).fill(Array.from({ length: 40 }, (_, index) => `Paragraph ${index + 1} says something.`).join("\n\n"));
+  await isSaved(page);
+  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(preview.getByText("Paragraph 40 says")).toBeInViewport();
+  await editor(page).evaluate((area: HTMLTextAreaElement) => area.setSelectionRange(0, 9));
+  await page.keyboard.press("Shift"); // Browsers don't report a selection made by a script.
+  await expect(preview.getByText("Paragraph 1 says")).toBeInViewport();
+  await editor(page).press("ControlOrMeta+b");
+  await expect(editor(page)).toHaveValue(/^\*\*Paragraph\*\* 1 says/);
+  await page.getByRole("button", { name: "Heading", exact: true }).click();
+  await expect(editor(page)).toHaveValue(/^## \*\*Paragraph\*\* 1 says/);
+  await isSaved(page);
+
+  await page.getByRole("button", { name: "Add section" }).click();
+  await expect(page.locator(".status-bar")).toContainText("Section 2 of 2");
+  await expect(page.getByLabel("Title")).toBeFocused();
+  await page.keyboard.type("Writes");
+  await isSaved(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(preview).toBeHidden();
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(preview).toBeVisible();
+  await page.goto(`/write/${article}/preview`);
+  await expect(page.getByRole("heading", { level: 2, name: "Writes" })).toBeVisible();
 });
 
 test("text survives a lost connection and a change in another tab", async ({ page, context }) => {
@@ -130,8 +161,8 @@ test("text survives a lost connection and a change in another tab", async ({ pag
   await editor(page).fill("Written on a train.");
   await expect(page.getByText("Couldn’t save.")).toBeVisible();
   // Leaving asks, because saving first doesn't work.
-  page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("link", { name: "Caching" }).click();
+  await confirm(page, "Cancel");
   await expect(editor(page)).toHaveValue("Written on a train.");
   await context.setOffline(false);
   await expect(page.locator(".writing-status")).toContainText("Saved", { timeout: 12_000 });
@@ -181,8 +212,8 @@ test("images are added from the editor, and a trusted author publishes", async (
   await page.getByRole("button", { name: "Start an update" }).click();
   await expect(page.getByText("Published, update started")).toBeVisible();
   await expect(page.getByLabel("Address")).toHaveAttribute("readonly");
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Take down" }).click();
+  await confirm(page, "Take down");
   await expect(page.getByRole("heading", { name: "You took this article down" })).toBeVisible();
   expect((await page.request.get(`/articles/${slug}/reads`)).status()).toBe(404);
 

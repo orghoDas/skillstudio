@@ -20,7 +20,7 @@ export default async function Report({ params }: { params: Promise<{ slug: strin
       <h1>Report this article</h1>
       <p>Our staff read every report against the <Link className="inline-link" href="/rules">content rules</Link>. The author isn’t told who sent it.</p>
       <ActionForm action={reportArticleAction} values={{ article: article.slug }} submit="Send report" clearOnSuccess>
-        <Select label="What’s wrong?" name="reason" options={Object.entries(reasonLabels)} />
+        <Select label="What’s wrong?" name="reason" placeholder="Choose a reason" options={Object.entries(reasonLabels)} />
         <TextArea label="Details" name="note" rows={4} maxLength={1000} hint="Say which section, and link to the original if it was copied." />
       </ActionForm>
     </div>

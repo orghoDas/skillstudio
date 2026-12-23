@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { GET as feed } from "@/app/feed.xml/route";
-import { loadLibrary, markRead, progressOf, readerState, setSaved } from "@/articles/library";
-import { articleTree, getArticle, getAuthor, listArticles, movedSection, publicAddresses } from "@/articles/public";
+import { loadLibrary, markRead, progressOf, readNext, readerState, setSaved } from "@/articles/library";
+import { articleTree, getArticle, getAuthor, listArticles, quickFind, movedSection, publicAddresses } from "@/articles/public";
 import * as service from "@/articles/service";
 import { database } from "@/db/client";
 import { authorProfiles } from "@/db/schema";
@@ -45,6 +45,10 @@ test("search covers every section of what is published, and nothing from a draft
   assert.deepEqual([await find(second), await find(later)], [[article.slug], []]);
   await service.publishDraft(article.author, article.id);
   assert.deepEqual([await find(second), await find(later)], [[], [article.slug]]);
+  // A result names the section with the words, and marks them.
+  const [match] = (await listArticles({ query: later, topic: "", sort: "", page: 1 })).matches.values();
+  assert.deepEqual([match.title, match.excerpt[1]], ["Two", later]);
+  assert.equal((await quickFind(later)).articles[0].section?.slug, "two");
   // Search syntax and wildcards from a person are only text.
   for (const query of ["%", "'\"(!&|:*", "\\", "a:b & !c"]) await listArticles({ query, topic: "", sort: "", page: 1 });
   assert.deepEqual(await find(`${later.slice(0, 5)}%`), []);
@@ -73,12 +77,13 @@ test("the library holds saved and unfinished articles, for that reader only", as
   assert.equal(await setSaved(reader, one.slug, true), true);
   assert.equal(await setSaved(reader, "no-such-article", true), false);
   await markRead(reader, two.slug, "a");
-  const names = async (user: string) => { const { reading, saved } = await loadLibrary(user); return { reading: reading.map((item) => item.article.slug), saved: saved.map((item) => item.article.slug) }; };
-  assert.deepEqual(await names(reader), { reading: [two.slug], saved: [one.slug] });
-  assert.deepEqual(await names(other), { reading: [], saved: [] });
-  assert.equal(await markRead(reader, two.slug, "b"), `/articles/${two.slug}`);
+  const names = async (user: string) => { const { reading, finished, saved } = await loadLibrary(user); return { reading: reading.map((item) => item.article.slug), finished: finished.map((item) => item.article.slug), saved: saved.map((item) => item.article.slug) }; };
+  assert.deepEqual(await names(reader), { reading: [two.slug], finished: [], saved: [one.slug] });
+  assert.deepEqual(await names(other), { reading: [], finished: [], saved: [] });
+  assert.equal(await markRead(reader, two.slug, "b"), `/articles/${two.slug}#finished`);
   await setSaved(reader, one.slug, false);
-  assert.deepEqual(await names(reader), { reading: [], saved: [] });
+  assert.deepEqual(await names(reader), { reading: [], finished: [two.slug], saved: [] });
+  assert.ok(!(await readNext((await getArticle(one.slug))!, reader)).some((item) => item.id === two.id || item.id === one.id));
 });
 
 test("taking an article down removes it everywhere at once", async () => {
